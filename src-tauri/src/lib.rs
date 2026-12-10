@@ -142,6 +142,11 @@ pub fn run() {
                 })
                 .build(app)?;
 
+            // A big icon for the taskbar and Alt-Tab (the default is the 32 px one).
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_icon(tauri::include_image!("icons/gramdy/128x128@2x.png"));
+            }
+
             // Started by "launch at login": stay in the tray.
             if std::env::args().any(|a| a == "--hidden") {
                 if let Some(window) = app.get_webview_window("main") {
