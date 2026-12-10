@@ -174,7 +174,7 @@ function renderProfiles() {
   box.replaceChildren();
   settings.app_profiles.forEach((p, i) => {
     const card = document.createElement("div");
-    card.className = "card list profile";
+    card.className = "profile";
     card.innerHTML = `
       <div class="row stack">
         <div class="p-head">

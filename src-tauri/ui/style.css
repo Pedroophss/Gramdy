@@ -69,8 +69,11 @@ html, body { overflow: hidden; }
 .page-head { margin-bottom: 18px; }
 .page-head h1 { margin: 0; font: 600 42px/1.1 var(--display); letter-spacing: .01em; }
 .page-head p { margin: 8px 0 0; color: var(--pen-soft); background: var(--paper); display: inline-block; }
-.group-title { margin: 28px 0 10px; font: 600 21px var(--ink-font); display: inline-block; padding: 0 10px 12px 2px;
-  background: var(--paper) url("assets/img/clue-underline.png") left bottom / 100% 14px no-repeat; }
+.group-title { margin: 28px 0 10px; font: 600 21px var(--ink-font); display: inline-flex; align-items: center; gap: 8px; background: var(--paper); padding: 0 6px; }
+/* the game's emphasis ticks on each side of a title */
+.group-title::before, .group-title::after { content: ""; width: 15px; height: 19px; background: center / contain no-repeat; flex: none; }
+.group-title::before { background-image: url("assets/img/clue-accent-left.png"); }
+.group-title::after { background-image: url("assets/img/clue-accent-right.png"); }
 
 /* hand-stamped double outline */
 .card {
@@ -204,7 +207,10 @@ details.more[open] summary { border-bottom: 2px dotted #b9c3d1; }
 .area:focus { border-image-source: url("assets/img/text-field-focused.png"); }
 .row-foot { display: flex; justify-content: flex-end; margin-top: -6px; }
 .section-note { margin: -2px 0 12px; max-width: 560px; background: var(--paper); display: inline-block; }
-.profile { margin-bottom: 14px; }
+.profile + .profile { border-top: 2px dotted #b9c3d1; }
+.list .row.add-row { justify-content: flex-start; padding: 8px 24px 12px; }
+.list .profile + .row.add-row, .list #profiles:not(:empty) + .row.add-row { border-top: 2px dotted #b9c3d1; }
+.profile .row { padding: 14px 24px; }
 .profile .p-head { display: flex; align-items: center; gap: 12px; }
 .profile .p-head .text { flex: 1; }
 .profile .p-exe { display: flex; align-items: center; gap: 10px; }
