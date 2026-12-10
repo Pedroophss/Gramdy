@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gramdy</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; font: 600 14px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; user-select: none; }
+  #pill {
+    display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 14px; border-radius: 999px;
+    background: #17201d; color: #eaf5f0; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 4px 18px rgba(0,0,0,.35);
+    opacity: 0; transform: translateY(6px); transition: opacity .15s, transform .15s; max-width: 100%;
+  }
+  #pill.show { opacity: 1; transform: none; }
+  #icon { width: 18px; height: 18px; flex: none; display: grid; place-items: center; }
+  .spin { border: 2.5px solid rgba(43,197,155,.25); border-top-color: #2bc59b; border-radius: 50%; animation: s .7s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  #text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ok #icon, .info #icon { color: #2bc59b; } .err #icon { color: #ff8d85; }
+</style>
+</head>
+<body>
+<div id="pill"><div id="icon"></div><div id="text"></div></div>
+<script>
+  const pill = document.getElementById("pill"), icon = document.getElementById("icon"), text = document.getElementById("text");
+  // Called from Rust: kind = "work" | "ok" | "info" | "err"
+  window.setState = (kind, msg) => {
+    pill.className = (kind === "work" ? "" : kind) + " show";
+    text.textContent = msg;
+    icon.className = kind === "work" ? "spin" : "";
+    icon.textContent = kind === "ok" ? "✓" : kind === "err" ? "✕" : kind === "info" ? "•" : "";
+  };
+  window.hideNow = () => { pill.classList.remove("show"); };
+</script>
+</body>
+</html>

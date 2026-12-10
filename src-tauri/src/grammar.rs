@@ -4,7 +4,7 @@ use crate::gector::Gector;
 use crate::guard::{self, Verdict};
 use crate::spell::Spell;
 use crate::settings::Settings;
-use crate::{llm, textio};
+use crate::{llm, overlay, textio};
 use arboard::Clipboard;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -42,13 +42,22 @@ pub fn trigger(app: AppHandle, engine: Engine) {
         return;
     }
     std::thread::spawn(move || {
-        let status = match run(&app, engine) {
-            Ok(msg) => msg,
-            Err(e) => format!("error: {e}"),
+        overlay::show(&app, overlay::Kind::Work, "Fixing…");
+        let (kind, shown, status) = match run(&app, engine) {
+            Ok(msg) if msg == "fixed" => (overlay::Kind::Ok, "Fixed".to_string(), msg),
+            Ok(msg) => (overlay::Kind::Info, capitalize(&msg), msg),
+            Err(e) => (overlay::Kind::Err, "Couldn't fix — see Gramdy".to_string(), format!("error: {e}")),
         };
         set_status(&app, &status);
+        overlay::show(&app, kind, &shown);
         BUSY.store(false, Ordering::SeqCst);
     });
+}
+
+fn capitalize(s: &str) -> String {
+    let s = s.split(" (").next().unwrap_or(s);
+    let mut c = s.chars();
+    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
 fn run(app: &AppHandle, engine: Engine) -> Result<String, String> {

@@ -4,6 +4,7 @@ mod grammar;
 mod guard;
 mod input;
 mod llm;
+mod overlay;
 mod settings;
 mod spell;
 mod textio;
@@ -73,7 +74,7 @@ pub fn run() {
         ])
         .on_window_event(|window, event| {
             // Closing the window keeps Gramdy running in the tray.
-            if let WindowEvent::CloseRequested { api, .. } = event {
+            if let (WindowEvent::CloseRequested { api, .. }, "main") = (event, window.label()) {
                 api.prevent_close();
                 let _ = window.hide();
             }
@@ -114,12 +115,14 @@ pub fn run() {
                 });
             }
 
+            overlay::init(&handle);
+
             let open = MenuItem::with_id(app, "open", "Open Gramdy", true, None::<&str>)?;
             let config = MenuItem::with_id(app, "config", "Open config folder", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit Gramdy", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &config, &quit])?;
             TrayIconBuilder::with_id("main")
-                .icon(tauri::include_image!("icons/32x32.png"))
+                .icon(tauri::include_image!("icons/gramdy/32x32.png"))
                 .tooltip("Gramdy")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
