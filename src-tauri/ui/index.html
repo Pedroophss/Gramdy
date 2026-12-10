@@ -7,6 +7,15 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="titlebar" data-tauri-drag-region>
+  <img class="tb-logo" src="gramdy-logo.svg" alt="" data-tauri-drag-region>
+  <span class="tb-title" data-tauri-drag-region>Gramdy</span>
+  <div class="tb-btns">
+    <button id="win-min" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+    <button id="win-max" aria-label="Maximize"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2"/></svg></button>
+    <button id="win-close" class="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+  </div>
+</div>
 <div class="app">
   <aside class="sidebar">
     <div class="brand">

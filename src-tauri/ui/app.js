@@ -332,6 +332,17 @@ document.querySelectorAll("[data-url]").forEach((b) => b.addEventListener("click
   if (tauri && tauri.opener) tauri.opener.openUrl(url); else window.open(url, "_blank");
 }));
 
+/* ───────────────────────── window buttons ───────────────────────── */
+if (tauri) {
+  const win = tauri.window.getCurrentWindow();
+  $("win-min").addEventListener("click", () => win.minimize());
+  $("win-max").addEventListener("click", () => win.toggleMaximize());
+  $("win-close").addEventListener("click", () => win.close());
+  $("page-try").closest(".app").previousElementSibling.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) win.toggleMaximize(); });
+} else {
+  document.querySelector(".titlebar").classList.add("hidden");
+}
+
 /* ───────────────────────── boot ───────────────────────── */
 (async function boot() {
   settings = await invoke("get_settings");
