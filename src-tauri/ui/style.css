@@ -223,3 +223,16 @@ details.more[open] summary { border-bottom: 2px dotted #b9c3d1; }
 .profile .p-free { display: flex; align-items: center; gap: 14px; }
 .profile .p-free .p-label.strong { color: var(--text); font-size: 16px; }
 .profile .p-free .row-desc { margin-top: 0; }
+
+/* Fix button: compact, stays on the same row as the chips and counter */
+.editor-foot { gap: 8px; }
+#fix { border-width: 12px; border-image: url("assets/img/primary-button.png") 150 fill / 12px stretch; padding: 0 10px; font-size: 15px; white-space: nowrap; flex: none; }
+#fix .kbd-mini { margin-left: 6px; font-size: 11px; padding: 2px 5px; }
+#fix .kbd-mini { display: none; }
+.editor-foot { flex-wrap: nowrap; }
+.editor-foot .chips { flex: 0 1 auto; min-width: 0; gap: 6px; }
+.editor-foot .grow { flex: 1 1 0; min-width: 0; }
+.editor-foot .muted, .editor-foot .btn { white-space: nowrap; }
+.editor-foot .chip { padding: 2px 9px; font-size: 13px; white-space: nowrap; }
+.editor-foot .chips { flex-wrap: nowrap; }
+.editor-foot { padding-inline: 14px; gap: 6px; }
