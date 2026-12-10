@@ -1,4 +1,4 @@
-use enigo::{Enigo, Key, Keyboard, Mouse, Settings};
+﻿use enigo::{Enigo, Key, Keyboard, Mouse, Settings};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
@@ -173,7 +173,7 @@ pub fn get_cursor_position(app_handle: &AppHandle) -> Option<(i32, i32)> {
 /// `hold_ms` is how long the modifier stays held after the V click before being
 /// released. Most applications read the modifier from the V event's flags and
 /// need no hold at all, but applications that poll global keyboard state when
-/// handling the key need the modifier to still be down — the hold insures
+/// handling the key need the modifier to still be down â€” the hold insures
 /// against those. Callers that can detect a failed chord (e.g. the
 /// receipt-sequenced paste path) may use a much shorter hold.
 pub fn send_paste_ctrl_v(enigo: &mut Enigo, hold_ms: u64) -> Result<(), String> {
@@ -275,4 +275,42 @@ pub fn paste_text_direct(enigo: &mut Enigo, text: &str) -> Result<(), String> {
         .map_err(|e| format!("Failed to send text directly: {}", e))?;
 
     Ok(())
+}
+
+
+/// Sends Ctrl+C (Cmd+C on macOS) to copy the current selection in the focused app.
+/// Mirror of `send_paste_ctrl_v`, written for Gramdy (Handy has no copy chord).
+pub fn send_copy_ctrl_c(enigo: &mut Enigo, hold_ms: u64) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    let (modifier_key, c_key_code) = (Key::Meta, Key::Other(8)); // kVK_ANSI_C
+    #[cfg(target_os = "windows")]
+    let (modifier_key, c_key_code) = (Key::Control, Key::Other(0x43)); // VK_C
+    #[cfg(target_os = "linux")]
+    let (modifier_key, c_key_code) = (Key::Control, Key::Unicode('c'));
+
+    enigo
+        .key(modifier_key, enigo::Direction::Press)
+        .map_err(|e| format!("Failed to press modifier key: {}", e))?;
+    enigo
+        .key(c_key_code, enigo::Direction::Click)
+        .map_err(|e| format!("Failed to click C key: {}", e))?;
+
+    std::thread::sleep(std::time::Duration::from_millis(hold_ms));
+
+    enigo
+        .key(modifier_key, enigo::Direction::Release)
+        .map_err(|e| format!("Failed to release modifier key: {}", e))?;
+
+    Ok(())
+}
+
+/// Releases Shift/Ctrl so a hotkey like Ctrl+Shift+G that is still physically
+/// held does not turn the injected Ctrl+C into Ctrl+Shift+C (devtools, terminals).
+/// Errors are ignored: releasing a key that is not down is harmless.
+pub fn release_hotkey_modifiers(enigo: &mut Enigo) {
+    let _ = enigo.key(Key::Shift, enigo::Direction::Release);
+    #[cfg(target_os = "macos")]
+    let _ = enigo.key(Key::Meta, enigo::Direction::Release);
+    #[cfg(not(target_os = "macos"))]
+    let _ = enigo.key(Key::Control, enigo::Direction::Release);
 }
