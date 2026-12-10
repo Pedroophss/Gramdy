@@ -8,7 +8,7 @@ Grammarly + [Handy](https://github.com/cjpais/Handy): select text in any app, pr
 3. A local OpenAI-compatible server (Ollama, LM Studio, llama-server) proofreads it at temperature 0.
 4. A guard rejects output that is not a minimal edit (chatter, rewrites, changed line breaks); then the fix is pasted over the selection.
 
-Two engines, two hotkeys, so you can compare them on the same text:
+The local LLM is the main engine. A second, opt-in engine (`"enable_gector": true`) is available on its own hotkey for comparison:
 
 | Hotkey | Engine | Notes |
 |---|---|---|

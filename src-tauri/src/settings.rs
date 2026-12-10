@@ -7,7 +7,10 @@ use tauri::{AppHandle, Manager};
 pub struct Settings {
     /// Global shortcut for the LLM engine, e.g. "ctrl+shift+g".
     pub hotkey: String,
-    /// Global shortcut for the GECToR engine (fast, English-only tagger).
+    /// Opt-in second engine: SymSpell + GECToR on `hotkey_gector` (fast, CPU, English-only).
+    /// Off by default: it loads ~430 MB of model plus a dictionary at startup.
+    pub enable_gector: bool,
+    /// Global shortcut for the GECToR engine.
     pub hotkey_gector: String,
     /// Folder with the GECToR ONNX model. Empty = `<config dir>/models/gector-bert-en`.
     pub gector_dir: String,
@@ -27,6 +30,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             hotkey: "ctrl+shift+g".into(),
+            enable_gector: false,
             hotkey_gector: "ctrl+shift+h".into(),
             gector_dir: String::new(),
             spellcheck: true,

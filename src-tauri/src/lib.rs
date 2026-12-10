@@ -29,7 +29,8 @@ pub fn run() {
             let hotkey_gector = settings.hotkey_gector.clone();
             let gector_dir = settings::gector_path(&handle, &settings);
             let spell_dict = settings::spell_dict_path(&handle, &settings);
-            let spellcheck = settings.spellcheck;
+            let enable_gector = settings.enable_gector;
+            let spellcheck = settings.spellcheck && enable_gector;
             app.manage(Mutex::new(settings));
             app.manage(grammar::GectorState::default());
             app.manage(grammar::SpellState::default());
@@ -46,7 +47,7 @@ pub fn run() {
             }
 
             // Load the GECToR model in the background (about a second).
-            {
+            if enable_gector {
                 let handle = handle.clone();
                 std::thread::spawn(move || match gector::Gector::load(&gector_dir) {
                     Ok(model) => {
@@ -91,7 +92,11 @@ pub fn run() {
                 }
             }
 
-            for (key, engine) in [(hotkey, grammar::Engine::Llm), (hotkey_gector, grammar::Engine::Gector)] {
+            let mut hotkeys = vec![(hotkey, grammar::Engine::Llm)];
+            if enable_gector {
+                hotkeys.push((hotkey_gector, grammar::Engine::Gector));
+            }
+            for (key, engine) in hotkeys {
                 let result = app.global_shortcut().on_shortcut(key.as_str(), move |app, _shortcut, event| {
                     // Act on release so the user's fingers are off the hotkey.
                     if event.state() == ShortcutState::Released {
