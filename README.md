@@ -19,7 +19,7 @@ GECToR model: [`proofbird/gector-bert-en`](https://huggingface.co/proofbird/gect
 (default: `<config dir>/models/gector-bert-en`).
 Spelling uses SymSpell's [`frequency_dictionary_en_82_765.txt`](https://github.com/wolfgarbe/SymSpell) (MIT) in `models/spell-en` (`spell_dict`, toggle with `spellcheck`). It skips names, acronyms, URLs, e-mails and short words.
 
-It lives in the system tray. Settings are in `settings.json` (tray menu -> Open config folder): `hotkey`, `hotkey_gector`, `gector_dir`, `base_url`, `model`, `api_key`, `timeout_secs`.
+It lives in the system tray. Click the tray icon (or launch Gramdy again) to open the window: **Try it** (paste text, see the corrections highlighted), **Settings** (shortcut, model server, launch at login) and **About**. Closing the window keeps Gramdy running in the tray. Settings are in `settings.json` (tray menu -> Open config folder): `hotkey`, `hotkey_gector`, `gector_dir`, `base_url`, `model`, `api_key`, `timeout_secs`.
 
 ## Run
 Needs Rust (stable) and the MSVC C++ build tools on Windows. Start a local model server first, e.g. `ollama pull qwen2.5:3b`.

@@ -7,8 +7,23 @@
     "frontendDist": "ui"
   },
   "app": {
-    "windows": [],
-    "security": { "csp": null }
+    "windows": [
+      {
+        "label": "main",
+        "title": "Gramdy",
+        "url": "index.html",
+        "width": 980,
+        "height": 700,
+        "minWidth": 780,
+        "minHeight": 560,
+        "center": true,
+        "visible": true
+      }
+    ],
+    "security": {
+      "csp": null
+    },
+    "withGlobalTauri": true
   },
   "bundle": {
     "active": true,

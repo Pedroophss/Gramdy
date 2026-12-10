@@ -26,6 +26,35 @@ fn is_local(url: &str) -> bool {
     url.contains("://127.0.0.1") || url.contains("://localhost") || url.contains("://[::1]")
 }
 
+fn http_client(settings: &Settings, secs: u64) -> Result<reqwest::Client> {
+    let mut builder = reqwest::Client::builder().timeout(Duration::from_secs(secs));
+    if is_local(&settings.base_url) {
+        builder = builder.no_proxy();
+    }
+    Ok(builder.build()?)
+}
+
+/// Model ids offered by the OpenAI-compatible server (`GET {base_url}/models`).
+pub async fn list_models(settings: &Settings) -> Result<Vec<String>> {
+    let url = format!("{}/models", settings.base_url.trim_end_matches('/'));
+    let mut req = http_client(settings, 5)?.get(&url);
+    if !settings.api_key.is_empty() {
+        req = req.bearer_auth(&settings.api_key);
+    }
+    let resp = req.send().await.with_context(|| format!("could not reach {url}"))?;
+    let status = resp.status();
+    let value: Value = resp.json().await.context("invalid response from model server")?;
+    if !status.is_success() {
+        return Err(anyhow!("server returned {status}"));
+    }
+    let mut ids: Vec<String> = value["data"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|m| m["id"].as_str().map(str::to_string)).collect())
+        .unwrap_or_default();
+    ids.sort();
+    Ok(ids)
+}
+
 pub async fn fix(settings: &Settings, text: &str) -> Result<String> {
     let mut messages = vec![json!({"role": "system", "content": SYSTEM_PROMPT})];
     for (input, output) in EXAMPLES {
@@ -44,11 +73,7 @@ pub async fn fix(settings: &Settings, text: &str) -> Result<String> {
         "stream": false,
     });
 
-    let mut builder = reqwest::Client::builder().timeout(Duration::from_secs(settings.timeout_secs));
-    if is_local(&settings.base_url) {
-        builder = builder.no_proxy();
-    }
-    let client = builder.build()?;
+    let client = http_client(settings, settings.timeout_secs)?;
 
     let url = format!("{}/chat/completions", settings.base_url.trim_end_matches('/'));
     let mut req = client.post(&url).json(&body);

@@ -1,3 +1,198 @@
 <!doctype html>
-<html><head><meta charset="utf-8"><title>Gramdy</title></head>
-<body><p>Gramdy runs from the system tray.</p></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gramdy</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="9" fill="currentColor"/>
+        <path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Gramdy</span>
+    </div>
+
+    <nav class="nav" aria-label="Sections">
+      <button class="nav-item active" data-page="try">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1.2-4L13.5 3.7a1.7 1.7 0 012.4 0l.4.4a1.7 1.7 0 010 2.4L8 14.8 4 16z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        Try it
+      </button>
+      <button class="nav-item" data-page="settings">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h8M16 6h0M4 14h0M8 14h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="14" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="14" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        Settings
+      </button>
+      <button class="nav-item" data-page="about">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        About
+      </button>
+    </nav>
+
+    <div class="status" id="status" role="status">
+      <span class="dot" id="status-dot"></span>
+      <span id="status-text">Checking model…</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- ───────────── Try it ───────────── -->
+    <section class="page active" id="page-try">
+      <header class="page-head">
+        <h1>Fix your English anywhere</h1>
+        <p>Select text in any app and press <span class="keys" data-hotkey></span>. Or try it here.</p>
+      </header>
+
+      <div class="card editor">
+        <textarea id="input" spellcheck="false" placeholder="Type or paste some text with mistakes…" aria-label="Text to fix"></textarea>
+        <div class="editor-foot">
+          <div class="chips" id="examples" aria-label="Examples">
+            <span class="muted">Examples</span>
+          </div>
+          <div class="grow"></div>
+          <span class="muted" id="count">0 / 4000</span>
+          <button class="btn ghost" id="clear">Clear</button>
+          <button class="btn primary" id="fix">Fix grammar <span class="kbd-mini">Ctrl ↵</span></button>
+        </div>
+      </div>
+
+      <div class="card result hidden" id="result" aria-live="polite">
+        <div class="result-head">
+          <span class="pill" id="result-pill"></span>
+          <span class="muted" id="result-meta"></span>
+          <div class="grow"></div>
+          <div class="seg" id="view-seg" role="group" aria-label="View">
+            <button class="active" data-view="changes">Changes</button>
+            <button data-view="clean">Clean</button>
+          </div>
+        </div>
+        <div class="result-body" id="result-body"></div>
+        <div class="result-foot">
+          <button class="btn" id="copy">Copy fixed text</button>
+          <button class="btn ghost" id="use">Use as input</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── Settings ───────────── -->
+    <section class="page" id="page-settings">
+      <header class="page-head">
+        <h1>Settings</h1>
+        <p>Changes are saved automatically.</p>
+      </header>
+
+      <h2 class="group-title">General</h2>
+      <div class="card list">
+        <div class="row">
+          <div class="row-text">
+            <div class="row-title">Shortcut</div>
+            <div class="row-desc">Select text in any app, then press it to fix the selection in place.</div>
+          </div>
+          <div class="row-control">
+            <button class="keybtn" id="hotkey" aria-label="Change shortcut"></button>
+            <button class="link" id="hotkey-reset">Reset</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <div class="row-title">Launch at login</div>
+            <div class="row-desc">Start Gramdy in the tray when you sign in.</div>
+          </div>
+          <div class="row-control">
+            <label class="switch"><input type="checkbox" id="autostart"><span></span></label>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="group-title">Model</h2>
+      <div class="card list">
+        <div class="row">
+          <div class="row-text">
+            <div class="row-title">Server URL</div>
+            <div class="row-desc">Any OpenAI-compatible server running on your computer, like Ollama or LM Studio.</div>
+          </div>
+          <div class="row-control wide"><input class="text" id="base_url" spellcheck="false" autocomplete="off"></div>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <div class="row-title">Model</div>
+            <div class="row-desc" id="model-desc">Pick one from your server or type a name.</div>
+          </div>
+          <div class="row-control wide"><input class="text" id="model" list="models" spellcheck="false" autocomplete="off"><datalist id="models"></datalist></div>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <div class="row-title">Connection</div>
+            <div class="row-desc" id="conn-desc">Check that Gramdy can reach the server.</div>
+          </div>
+          <div class="row-control"><span class="pill hidden" id="conn-pill"></span><button class="btn" id="test">Test connection</button></div>
+        </div>
+        <details class="more">
+          <summary>More options</summary>
+          <div class="row">
+            <div class="row-text">
+              <div class="row-title">API key</div>
+              <div class="row-desc">Only needed for servers that ask for one. Local servers ignore it.</div>
+            </div>
+            <div class="row-control wide"><input class="text" id="api_key" type="password" autocomplete="off" spellcheck="false"></div>
+          </div>
+          <div class="row">
+            <div class="row-text">
+              <div class="row-title">Timeout</div>
+              <div class="row-desc">Seconds to wait for the model. The first request after a break can be slow while it loads.</div>
+            </div>
+            <div class="row-control"><input class="text narrow" id="timeout_secs" type="number" min="5" max="300"></div>
+          </div>
+        </details>
+      </div>
+
+      <h2 class="group-title">Experimental</h2>
+      <div class="card list">
+        <div class="row">
+          <div class="row-text">
+            <div class="row-title">Fast engine (GECToR)</div>
+            <div class="row-desc">A second shortcut that runs a small grammar model on your CPU in milliseconds. Fixes grammar and obvious typos, but fewer mistakes than the main model. Restart Gramdy to apply.</div>
+          </div>
+          <div class="row-control"><label class="switch"><input type="checkbox" id="enable_gector"><span></span></label></div>
+        </div>
+        <div class="row sub hidden" id="gector-rows">
+          <div class="row-text">
+            <div class="row-title">Fast engine shortcut</div>
+            <div class="row-desc">Needs the GECToR model files; see the README.</div>
+          </div>
+          <div class="row-control"><button class="keybtn" id="hotkey_gector" aria-label="Change fast engine shortcut"></button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── About ───────────── -->
+    <section class="page" id="page-about">
+      <header class="page-head"><h1>About</h1></header>
+      <div class="card about">
+        <svg class="logo big" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M9 16.5l4.5 4.5L23 11" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div>
+          <div class="about-name">Gramdy <span class="muted" id="version"></span></div>
+          <p>Fix your English grammar in any app with a model that runs on your own computer. Your text never leaves it.</p>
+        </div>
+      </div>
+      <div class="card list">
+        <div class="row">
+          <div class="row-text"><div class="row-title">Config folder</div><div class="row-desc" id="config-dir"></div></div>
+          <div class="row-control"><button class="btn" id="open-config">Open</button></div>
+        </div>
+        <div class="row">
+          <div class="row-text"><div class="row-title">Built on Handy</div><div class="row-desc">The shortcut-and-paste engine comes from Handy, an open source speech-to-text app by CJ Pais (MIT).</div></div>
+          <div class="row-control"><button class="btn" data-url="https://github.com/cjpais/Handy">Handy on GitHub</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>

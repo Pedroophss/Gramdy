@@ -87,3 +87,11 @@ pub fn spell_dict_path(app: &AppHandle, settings: &Settings) -> PathBuf {
         .join("spell-en")
         .join("frequency_dictionary_en_82_765.txt")
 }
+
+/// Persists settings to `settings.json` in the config dir.
+pub fn save(app: &AppHandle, settings: &Settings) -> Result<(), String> {
+    let dir = config_dir(app).ok_or("no config directory")?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let json = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("settings.json"), json).map_err(|e| e.to_string())
+}
