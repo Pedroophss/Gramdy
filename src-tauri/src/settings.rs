@@ -24,6 +24,29 @@ pub struct Settings {
     /// Optional; local servers ignore it.
     pub api_key: String,
     pub timeout_secs: u64,
+    /// Custom system prompt for the model. Empty = the built-in default.
+    pub system_prompt: String,
+    /// Extra instructions for specific apps (matched by executable name).
+    pub app_profiles: Vec<AppProfile>,
+}
+
+/// Extra instructions applied when the text comes from one app, e.g. "slack.exe".
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(default)]
+pub struct AppProfile {
+    pub name: String,
+    pub exe: String,
+    pub prompt: String,
+    pub enabled: bool,
+}
+
+impl Settings {
+    /// The enabled profile whose executable matches `exe` (case-insensitive).
+    pub fn profile_for(&self, exe: &str) -> Option<&AppProfile> {
+        self.app_profiles
+            .iter()
+            .find(|p| p.enabled && !p.prompt.trim().is_empty() && p.exe.trim().eq_ignore_ascii_case(exe))
+    }
 }
 
 impl Default for Settings {
@@ -39,6 +62,8 @@ impl Default for Settings {
             model: "qwen2.5:3b".into(),
             api_key: String::new(),
             timeout_secs: 60,
+            system_prompt: String::new(),
+            app_profiles: Vec::new(),
         }
     }
 }
@@ -94,4 +119,32 @@ pub fn save(app: &AppHandle, settings: &Settings) -> Result<(), String> {
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let json = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
     std::fs::write(dir.join("settings.json"), json).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn profile_matches_exe_case_insensitively_and_only_when_enabled() {
+        let mut s = Settings::default();
+        s.app_profiles = vec![
+            AppProfile { name: "Slack".into(), exe: "Slack.exe".into(), prompt: "Casual tone.".into(), enabled: true },
+            AppProfile { name: "Off".into(), exe: "off.exe".into(), prompt: "x".into(), enabled: false },
+            AppProfile { name: "Empty".into(), exe: "empty.exe".into(), prompt: "  ".into(), enabled: true },
+        ];
+        assert_eq!(s.profile_for("slack.exe").map(|p| p.name.as_str()), Some("Slack"));
+        assert!(s.profile_for("off.exe").is_none());
+        assert!(s.profile_for("empty.exe").is_none());
+        assert!(s.profile_for("code.exe").is_none());
+    }
+
+    #[test]
+    fn system_prompt_is_custom_or_default_plus_extra() {
+        let mut s = Settings::default();
+        assert_eq!(crate::llm::build_system_prompt(&s, None), crate::llm::SYSTEM_PROMPT);
+        assert!(crate::llm::build_system_prompt(&s, Some("Be brief.")).ends_with("Be brief."));
+        s.system_prompt = "Custom.".into();
+        assert_eq!(crate::llm::build_system_prompt(&s, Some(" ")), "Custom.");
+    }
 }

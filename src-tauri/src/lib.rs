@@ -1,3 +1,4 @@
+mod active_app;
 mod commands;
 mod gector;
 mod grammar;
@@ -71,6 +72,8 @@ pub fn run() {
             commands::set_autostart,
             commands::app_info,
             commands::open_config_folder,
+            commands::default_prompt,
+            commands::detect_app,
         ])
         .on_window_event(|window, event| {
             // Closing the window keeps Gramdy running in the tray.
@@ -152,7 +155,7 @@ pub fn run() {
                 let warm_handle = handle.clone();
                 tauri::async_runtime::spawn(async move {
                     grammar::set_status(&warm_handle, "loading model...");
-                    let msg = match llm::fix(&settings, "Hello.").await {
+                    let msg = match llm::fix(&settings, "Hello.", None).await {
                         Ok(_) => format!("ready ({})", settings.hotkey),
                         Err(e) => format!("model server not reachable: {e:#}"),
                     };

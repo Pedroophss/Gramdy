@@ -55,6 +55,8 @@
       <div class="card editor">
         <textarea id="input" spellcheck="false" placeholder="Type or paste some text with mistakes…" aria-label="Text to fix"></textarea>
         <div class="editor-foot">
+          <label class="try-profile hidden" id="try-profile-wrap"><span class="muted">Prompt</span>
+            <select class="text select" id="try-profile"></select></label>
           <div class="chips" id="examples" aria-label="Examples">
             <span class="muted">Examples</span>
           </div>
@@ -154,6 +156,23 @@
           </div>
         </details>
       </div>
+
+      <h2 class="group-title">Prompt</h2>
+      <div class="card list">
+        <div class="row stack">
+          <div class="row-text">
+            <div class="row-title">Instructions for the model</div>
+            <div class="row-desc">Sent with every fix. Keep it short and strict: small models follow simple rules best. Your text is added after it.</div>
+          </div>
+          <textarea class="area" id="system_prompt" rows="6" spellcheck="false" aria-label="System prompt"></textarea>
+          <div class="row-foot"><button class="link" id="prompt-reset">Reset to default</button></div>
+        </div>
+      </div>
+
+      <h2 class="group-title">App prompts</h2>
+      <p class="muted section-note">Extra instructions for text that comes from a specific app (matched by its program name). They are added to the instructions above.</p>
+      <div id="profiles"></div>
+      <button class="btn" id="profile-add">+ Add an app</button>
 
       <h2 class="group-title">Experimental</h2>
       <div class="card list">

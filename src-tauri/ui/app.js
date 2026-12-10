@@ -21,6 +21,8 @@ function mockInvoke(cmd, args = {}) {
     case "set_autostart": return wait(10);
     case "app_info": return wait(10, { version: "0.1.0", config_dir: "C:\\Users\\you\\AppData\\Roaming\\dev.gramdy.app" });
     case "open_config_folder": return wait(10);
+    case "default_prompt": return wait(10, "You are a proofreading engine. (default prompt)");
+    case "detect_app": return wait(1500, "slack.exe");
     case "fix_text": {
       const text = args.text;
       const fixed = text
@@ -115,6 +117,7 @@ async function checkConnection({ announce = false } = {}) {
 
 /* ───────────────────────── settings form ───────────────────────── */
 const FIELDS = ["base_url", "model", "api_key", "timeout_secs"];
+let DEFAULT_PROMPT = "";
 
 function readForm() {
   return {
@@ -123,6 +126,8 @@ function readForm() {
     api_key: $("api_key").value,
     timeout_secs: Math.min(300, Math.max(5, parseInt($("timeout_secs").value, 10) || 60)),
     enable_gector: $("enable_gector").checked,
+    // Stored empty while it equals the default, so future improvements to the default apply.
+    system_prompt: $("system_prompt").value.trim() === DEFAULT_PROMPT.trim() ? "" : $("system_prompt").value,
   };
 }
 
@@ -131,6 +136,8 @@ function fillForm() {
   $("hotkey").textContent = prettyHotkey(settings.hotkey);
   $("hotkey_gector").textContent = prettyHotkey(settings.hotkey_gector);
   $("enable_gector").checked = settings.enable_gector;
+  $("system_prompt").value = settings.system_prompt || DEFAULT_PROMPT;
+  renderProfiles();
   $("gector-rows").classList.toggle("hidden", !settings.enable_gector);
   renderHotkeyChips();
 }
@@ -156,6 +163,68 @@ async function save() {
 }
 
 FIELDS.forEach((f) => $(f).addEventListener("input", scheduleSave));
+$("system_prompt").addEventListener("input", scheduleSave);
+$("prompt-reset").addEventListener("click", () => { $("system_prompt").value = DEFAULT_PROMPT; scheduleSave(); });
+
+/* ── app prompts ── */
+function profileLabel(p) { return p.name.trim() || p.exe || "New app"; }
+
+function renderProfiles() {
+  const box = $("profiles");
+  box.replaceChildren();
+  settings.app_profiles.forEach((p, i) => {
+    const card = document.createElement("div");
+    card.className = "card list profile";
+    card.innerHTML = `
+      <div class="row stack">
+        <div class="p-head">
+          <input class="text" data-k="name" placeholder="Name, e.g. Slack" spellcheck="false" aria-label="Name">
+          <label class="switch" title="Enabled"><input type="checkbox" data-k="enabled"><span></span></label>
+          <button class="link" data-del>Delete</button>
+        </div>
+        <div class="p-exe">
+          <span class="p-label">Program</span>
+          <input class="text" data-k="exe" placeholder="slack.exe" spellcheck="false" aria-label="Program name">
+          <button class="btn" data-detect>Detect</button>
+        </div>
+        <textarea class="area" data-k="prompt" rows="3" placeholder="e.g. This is a chat message: keep it casual and keep emojis." spellcheck="false" aria-label="Instructions"></textarea>
+      </div>`;
+    card.querySelectorAll("[data-k]").forEach((el) => {
+      const k = el.dataset.k;
+      if (el.type === "checkbox") el.checked = p[k]; else el.value = p[k];
+      el.addEventListener("input", () => { p[k] = el.type === "checkbox" ? el.checked : el.value; fillTryProfiles(); scheduleSave(); });
+    });
+    card.querySelector("[data-del]").addEventListener("click", () => {
+      settings.app_profiles.splice(i, 1); renderProfiles(); scheduleSave();
+    });
+    const detect = card.querySelector("[data-detect]");
+    detect.addEventListener("click", async () => {
+      detect.disabled = true;
+      for (let s = 3; s > 0; s--) { detect.textContent = `Switch app… ${s}`; await new Promise((r) => setTimeout(r, 1000)); }
+      detect.textContent = "Detecting…";
+      try {
+        const exe = await invoke("detect_app", { seconds: 0 });
+        p.exe = exe;
+        if (!p.name.trim()) p.name = exe.replace(/\.exe$/i, "").replace(/^./, (c) => c.toUpperCase());
+        renderProfiles(); scheduleSave();
+      } catch (e) { toast(String(e), true); detect.disabled = false; detect.textContent = "Detect"; }
+    });
+    box.append(card);
+  });
+  fillTryProfiles();
+}
+$("profile-add").addEventListener("click", () => {
+  settings.app_profiles.push({ name: "", exe: "", prompt: "", enabled: true });
+  renderProfiles();
+  $("profiles").lastElementChild.querySelector('[data-k="name"]').focus();
+});
+
+function fillTryProfiles() {
+  const sel = $("try-profile"), keep = sel.value;
+  sel.replaceChildren(new Option("Default", ""), ...settings.app_profiles.map((p, i) => new Option(profileLabel(p), String(i))));
+  sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "";
+  $("try-profile-wrap").classList.toggle("hidden", settings.app_profiles.length === 0);
+}
 $("enable_gector").addEventListener("change", () => {
   $("gector-rows").classList.toggle("hidden", !$("enable_gector").checked);
   scheduleSave();
@@ -297,7 +366,8 @@ async function fixIt() {
   btn.disabled = true;
   btn.firstChild.textContent = "Fixing… ";
   try {
-    const r = await invoke("fix_text", { text });
+    const profile = $("try-profile").value === "" ? null : Number($("try-profile").value);
+    const r = await invoke("fix_text", { text, profile });
     const pill = $("result-pill");
     $("result").classList.remove("hidden");
     lastFixed = r.text;
@@ -346,6 +416,7 @@ if (tauri) {
 /* ───────────────────────── boot ───────────────────────── */
 (async function boot() {
   settings = await invoke("get_settings");
+  DEFAULT_PROMPT = await invoke("default_prompt");
   fillForm();
   updateCount();
   invoke("get_autostart").then((v) => { $("autostart").checked = v; }).catch(() => {});

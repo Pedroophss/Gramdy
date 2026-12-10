@@ -194,3 +194,22 @@ details.more[open] summary { border-bottom: 2px dotted #b9c3d1; }
 ::-webkit-scrollbar-thumb { background: var(--ink); border: 4px solid var(--paper); border-radius: 999px; box-shadow: inset 0 0 0 1.5px #fff; }
 ::-webkit-scrollbar-thumb:hover { background: #3a4048; }
 ::-webkit-scrollbar-corner { background: var(--paper); }
+
+/* prompt editor + app profiles */
+.list .row.stack { flex-direction: column; align-items: stretch; gap: 10px; }
+.area {
+  width: 100%; resize: vertical; min-height: 120px; outline: none; background: none; font: 600 14.5px/1.5 var(--text-font); color: var(--text);
+  border: 14px solid transparent; border-image: url("assets/img/text-field-normal.png") 130 fill / 14px stretch; padding: 2px 8px;
+}
+.area:focus { border-image-source: url("assets/img/text-field-focused.png"); }
+.row-foot { display: flex; justify-content: flex-end; margin-top: -6px; }
+.section-note { margin: -2px 0 12px; max-width: 560px; background: var(--paper); display: inline-block; }
+.profile { margin-bottom: 14px; }
+.profile .p-head { display: flex; align-items: center; gap: 12px; }
+.profile .p-head .text { flex: 1; }
+.profile .p-exe { display: flex; align-items: center; gap: 10px; }
+.profile .p-exe .text { flex: 1; }
+.profile .p-label { font: 600 14px var(--ink-font); color: var(--pen-soft); min-width: 52px; }
+#profile-add { margin-top: 2px; }
+.select { appearance: none; padding-right: 22px; cursor: pointer; width: auto; min-width: 140px; }
+.try-profile { display: flex; align-items: center; gap: 8px; font: 600 14px var(--ink-font); }

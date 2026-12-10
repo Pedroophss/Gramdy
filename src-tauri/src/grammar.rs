@@ -4,7 +4,7 @@ use crate::gector::Gector;
 use crate::guard::{self, Verdict};
 use crate::spell::Spell;
 use crate::settings::Settings;
-use crate::{llm, overlay, textio};
+use crate::{active_app, llm, overlay, textio};
 use arboard::Clipboard;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -76,6 +76,12 @@ fn run(app: &AppHandle, engine: Engine) -> Result<String, String> {
 }
 
 fn fix_selection(app: &AppHandle, cb: &mut Clipboard, settings: &Settings, engine: Engine) -> Result<String, String> {
+    // Which app the text comes from (it still has the focus; the overlay never takes it).
+    let profile = active_app::foreground_exe().and_then(|exe| settings.profile_for(&exe).cloned());
+    if let (Some(p), Engine::Llm) = (&profile, engine) {
+        let label = if p.name.trim().is_empty() { p.exe.clone() } else { p.name.clone() };
+        overlay::show(app, overlay::Kind::Work, &format!("Fixing · {label}"));
+    }
     set_status(app, "reading selection...");
     let Some(original) = textio::capture_selection(app, cb)? else {
         return Ok("select some text first".into());
@@ -87,7 +93,7 @@ fn fix_selection(app: &AppHandle, cb: &mut Clipboard, settings: &Settings, engin
     set_status(app, &format!("fixing ({engine:?})..."));
     let started = std::time::Instant::now();
     let output = match engine {
-        Engine::Llm => tauri::async_runtime::block_on(llm::fix(settings, &original))
+        Engine::Llm => tauri::async_runtime::block_on(llm::fix(settings, &original, profile.as_ref().map(|p| p.prompt.as_str())))
             .map_err(|e| format!("{e:#}"))?,
         Engine::Gector => {
             let model = app

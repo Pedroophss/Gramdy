@@ -71,7 +71,7 @@ pub struct FixResult {
 
 /// The "Try it" box: same pipeline as the hotkey (model + guard), without touching the clipboard.
 #[tauri::command]
-pub async fn fix_text(state: State<'_, Mutex<Settings>>, text: String) -> Result<FixResult, String> {
+pub async fn fix_text(state: State<'_, Mutex<Settings>>, text: String, profile: Option<usize>) -> Result<FixResult, String> {
     let settings = state.lock().map_err(|e| e.to_string())?.clone();
     if text.trim().is_empty() {
         return Err("Type or paste some text first".into());
@@ -80,7 +80,8 @@ pub async fn fix_text(state: State<'_, Mutex<Settings>>, text: String) -> Result
         return Err(format!("Text too long (max {} characters)", guard::MAX_CHARS));
     }
     let t = std::time::Instant::now();
-    let output = llm::fix(&settings, &text).await.map_err(|e| format!("{e:#}"))?;
+    let extra = profile.and_then(|i| settings.app_profiles.get(i)).map(|p| p.prompt.clone());
+    let output = llm::fix(&settings, &text, extra.as_deref()).await.map_err(|e| format!("{e:#}"))?;
     let ms = t.elapsed().as_millis();
     let (status, text, reason) = match guard::check(&text, &output) {
         Verdict::Accept(fixed) => ("fixed", fixed, None),
@@ -121,4 +122,26 @@ pub fn open_config_folder(app: AppHandle) {
     if let Some(dir) = settings::config_dir(&app) {
         let _ = app.opener().open_path(dir.to_string_lossy(), None::<&str>);
     }
+}
+
+/// The built-in system prompt, for the "Reset to default" button.
+#[tauri::command]
+pub fn default_prompt() -> &'static str {
+    llm::SYSTEM_PROMPT
+}
+
+/// Waits a few seconds so the user can switch to another app, then returns that app's
+/// executable name (for creating an app prompt).
+#[tauri::command]
+pub async fn detect_app(seconds: u64) -> Result<String, String> {
+    tokio_sleep(seconds.min(10)).await;
+    match crate::active_app::foreground_exe() {
+        Some(exe) if exe == "gramdy.exe" => Err("That was Gramdy itself. Switch to the other app during the countdown.".into()),
+        Some(exe) => Ok(exe),
+        None => Err("Could not tell which app is in front".into()),
+    }
+}
+
+async fn tokio_sleep(secs: u64) {
+    let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(std::time::Duration::from_secs(secs))).await;
 }
