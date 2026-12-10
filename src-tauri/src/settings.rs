@@ -22,7 +22,7 @@ impl Default for Settings {
             base_url: "http://127.0.0.1:11434/v1".into(),
             model: "qwen2.5:3b".into(),
             api_key: String::new(),
-            timeout_secs: 20,
+            timeout_secs: 60,
         }
     }
 }

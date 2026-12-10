@@ -44,6 +44,22 @@ pub fn run() {
                 })
                 .build(app)?;
 
+            // Load the model into memory now so the first real fix is not a cold start.
+            if let Some(settings) = handle.try_state::<Mutex<settings::Settings>>() {
+                let settings = settings.lock().map(|s| s.clone()).ok();
+                if let Some(settings) = settings {
+                    let warm_handle = handle.clone();
+                    tauri::async_runtime::spawn(async move {
+                        grammar::set_status(&warm_handle, "loading model...");
+                        let msg = match llm::fix(&settings, "Hello.").await {
+                            Ok(_) => format!("ready ({})", settings.hotkey),
+                            Err(e) => format!("model server not reachable: {e:#}"),
+                        };
+                        grammar::set_status(&warm_handle, &msg);
+                    });
+                }
+            }
+
             let result = app.global_shortcut().on_shortcut(hotkey.as_str(), |app, _shortcut, event| {
                 // Act on release so the user's fingers are off the hotkey.
                 if event.state() == ShortcutState::Released {
@@ -51,7 +67,7 @@ pub fn run() {
                 }
             });
             match result {
-                Ok(()) => grammar::set_status(&handle, &format!("ready ({hotkey})")),
+                Ok(()) => {}
                 Err(e) => grammar::set_status(&handle, &format!("could not register '{hotkey}': {e}")),
             }
             Ok(())
