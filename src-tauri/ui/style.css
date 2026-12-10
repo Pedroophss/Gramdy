@@ -51,15 +51,14 @@ html, body { overflow: hidden; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px 22px; font: 600 29px/1 var(--display); letter-spacing: .01em; }
 .logo { width: 34px; height: 34px; flex: none; object-fit: contain; }
 .logo.big { width: 84px; height: 84px; }
-.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav { display: flex; flex-direction: column; gap: 6px; }
 .nav-item {
-  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer; color: #fff; opacity: .7;
-  padding: 3px 10px; background: none; font: 600 17px var(--ink-font);
-  border: 13px solid transparent; border-image: url("assets/img/primary-button.png") 150 fill / 13px stretch;
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
+  padding: 7px 12px; border: 0; background: none; border-radius: 12px; font: 600 17px var(--ink-font); color: var(--text);
 }
 .nav-item svg { width: 19px; height: 19px; flex: none; }
-.nav-item:hover { opacity: .88; }
-.nav-item.active { opacity: 1; }
+.nav-item:hover { background: rgba(21, 23, 26, .06); }
+.nav-item.active { color: #fff; background: var(--ink); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink); }
 .status { margin-top: auto; display: flex; align-items: center; gap: 8px; padding: 8px 8px; font-size: 12.5px; color: var(--pen-soft); background: var(--paper); border-radius: 8px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ink); background: #fff; flex: none; }
 .dot.ok { background: var(--good); } .dot.warn { background: #e0a100; } .dot.bad { background: var(--red); }
