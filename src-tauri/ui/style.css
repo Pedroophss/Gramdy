@@ -69,8 +69,8 @@ html, body { overflow: hidden; }
 .page-head { margin-bottom: 18px; }
 .page-head h1 { margin: 0; font: 600 42px/1.1 var(--display); letter-spacing: .01em; }
 .page-head p { margin: 8px 0 0; color: var(--pen-soft); background: var(--paper); display: inline-block; }
-.group-title { margin: 28px 0 10px; font: 600 21px var(--ink-font); display: inline-block; background: var(--paper); padding-right: 6px;
-  text-decoration: underline; text-decoration-thickness: 2.5px; text-underline-offset: 5px; text-decoration-skip-ink: none; }
+.group-title { margin: 28px 0 10px; font: 600 21px var(--ink-font); display: inline-block; padding: 0 10px 12px 2px;
+  background: var(--paper) url("assets/img/clue-underline.png") left bottom / 100% 14px no-repeat; }
 
 /* hand-stamped double outline */
 .card {
