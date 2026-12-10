@@ -4,3 +4,7 @@ target/
 .env
 models/
 
+
+# imported from Handy
+.DS_Store
+
