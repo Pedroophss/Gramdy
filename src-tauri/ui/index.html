@@ -12,9 +12,9 @@
   <span class="tb-title" data-tauri-drag-region>Gramdy</span>
   <div class="tb-btns">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="pencil" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.9"/></filter></svg>
-    <button id="win-min" aria-label="Minimize"><svg viewBox="0 0 12 12"><path d="M1.9 6.7C4 6.2 7.2 6.6 10.2 6"/><path d="M2.6 7.3C5 7.1 7.6 7.2 9.5 6.8" opacity=".55"/></svg></button>
-    <button id="win-max" aria-label="Maximize"><svg viewBox="0 0 12 12"><path d="M2 2.7C4.4 2.3 7.6 2.5 10.2 2.2"/><path d="M9.8 1.9C10.1 4.4 9.7 7.4 10 10.2"/><path d="M10.3 9.8C7.6 10.1 4.6 9.7 1.8 10"/><path d="M2.2 10.3C2.5 7.6 2 4.6 2.3 1.8"/></svg></button>
-    <button id="win-close" class="close" aria-label="Close"><svg viewBox="0 0 12 12"><path d="M2 2.3C4.4 4.4 7.6 7.7 10.1 10"/><path d="M9.9 1.9C7.7 4.5 4.6 7.6 2.2 10.3"/><path d="M2.9 1.9C5 4.3 7.9 7.4 9.6 9.5" opacity=".5"/></svg></button>
+    <button id="win-min" aria-label="Minimize" data-i18n-aria="win_min"><svg viewBox="0 0 12 12"><path d="M1.9 6.7C4 6.2 7.2 6.6 10.2 6"/><path d="M2.6 7.3C5 7.1 7.6 7.2 9.5 6.8" opacity=".55"/></svg></button>
+    <button id="win-max" aria-label="Maximize" data-i18n-aria="win_max"><svg viewBox="0 0 12 12"><path d="M2 2.7C4.4 2.3 7.6 2.5 10.2 2.2"/><path d="M9.8 1.9C10.1 4.4 9.7 7.4 10 10.2"/><path d="M10.3 9.8C7.6 10.1 4.6 9.7 1.8 10"/><path d="M2.2 10.3C2.5 7.6 2 4.6 2.3 1.8"/></svg></button>
+    <button id="win-close" class="close" aria-label="Close" data-i18n-aria="win_close"><svg viewBox="0 0 12 12"><path d="M2 2.3C4.4 4.4 7.6 7.7 10.1 10"/><path d="M9.9 1.9C7.7 4.5 4.6 7.6 2.2 10.3"/><path d="M2.9 1.9C5 4.3 7.9 7.4 9.6 9.5" opacity=".5"/></svg></button>
   </div>
 </div>
 <div class="app">
@@ -27,21 +27,21 @@
     <nav class="nav" aria-label="Sections">
       <button class="nav-item active" data-page="try">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16l1.2-4L13.5 3.7a1.7 1.7 0 012.4 0l.4.4a1.7 1.7 0 010 2.4L8 14.8 4 16z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        Try it
+        <span data-i18n="nav_try">Try it</span>
       </button>
       <button class="nav-item" data-page="settings">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h8M16 6h0M4 14h0M8 14h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="14" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="14" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        Settings
+        <span data-i18n="nav_settings">Settings</span>
       </button>
       <button class="nav-item" data-page="about">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 9v5M10 6.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        About
+        <span data-i18n="nav_about">About</span>
       </button>
     </nav>
 
     <div class="status" id="status" role="status">
       <span class="dot" id="status-dot"></span>
-      <span id="status-text">Checking model…</span>
+      <span id="status-text" data-i18n="st_checking">Checking model…</span>
     </div>
   </aside>
 
@@ -49,22 +49,22 @@
     <!-- ───────────── Try it ───────────── -->
     <section class="page active" id="page-try">
       <header class="page-head">
-        <h1>Fix your English anywhere</h1>
-        <p>Select text in any app and press <span class="keys" data-hotkey></span>. Or try it here.</p>
+        <h1 data-i18n="try_title">Fix your English anywhere</h1>
+        <p data-i18n-html="try_sub"></p>
       </header>
 
       <div class="card editor">
-        <textarea id="input" spellcheck="false" placeholder="Type or paste some text with mistakes…" aria-label="Text to fix"></textarea>
+        <textarea id="input" spellcheck="false" placeholder="Type or paste some text with mistakes…" data-i18n-ph="try_ph" aria-label="Text to fix"></textarea>
         <div class="editor-foot">
-          <label class="try-profile hidden" id="try-profile-wrap"><span class="muted">Prompt</span>
+          <label class="try-profile hidden" id="try-profile-wrap"><span class="muted" data-i18n="prompt_lbl">Prompt</span>
             <select class="text select" id="try-profile"></select></label>
           <div class="chips" id="examples" aria-label="Examples">
-            <span class="muted">Examples</span>
+            <span class="muted" data-i18n="examples">Examples</span>
           </div>
           <div class="grow"></div>
           <span class="muted" id="count">0 / 4000</span>
-          <button class="btn ghost" id="clear">Clear</button>
-          <button class="btn primary" id="fix">Fix grammar <span class="kbd-mini">Ctrl ↵</span></button>
+          <button class="btn ghost" id="clear" data-i18n="clear">Clear</button>
+          <button class="btn primary" id="fix"><span data-i18n="fix">Fix grammar</span> <span class="kbd-mini">Ctrl ↵</span></button>
         </div>
       </div>
 
@@ -74,14 +74,14 @@
           <span class="muted" id="result-meta"></span>
           <div class="grow"></div>
           <div class="seg" id="view-seg" role="group" aria-label="View">
-            <button class="active" data-view="changes">Changes</button>
-            <button data-view="clean">Clean</button>
+            <button class="active" data-view="changes" data-i18n="v_changes">Changes</button>
+            <button data-view="clean" data-i18n="v_clean">Clean</button>
           </div>
         </div>
         <div class="result-body" id="result-body"></div>
         <div class="result-foot">
-          <button class="btn" id="copy">Copy fixed text</button>
-          <button class="btn ghost" id="use">Use as input</button>
+          <button class="btn" id="copy" data-i18n="copy">Copy fixed text</button>
+          <button class="btn ghost" id="use" data-i18n="use">Use as input</button>
         </div>
       </div>
     </section>
@@ -89,107 +89,114 @@
     <!-- ───────────── Settings ───────────── -->
     <section class="page" id="page-settings">
       <header class="page-head">
-        <h1>Settings</h1>
-        <p>Changes are saved automatically.</p>
+        <h1 data-i18n="set_title">Settings</h1>
+        <p data-i18n="set_sub">Changes are saved automatically.</p>
       </header>
 
-      <h2 class="group-title">General</h2>
+      <h2 class="group-title" data-i18n="g_general">General</h2>
       <div class="card list">
         <div class="row">
           <div class="row-text">
-            <div class="row-title">Shortcut</div>
-            <div class="row-desc">Select text in any app, then press it to fix the selection in place.</div>
+            <div class="row-title" data-i18n="shortcut">Shortcut</div>
+            <div class="row-desc" data-i18n="shortcut_desc">Select text in any app, then press it to fix the selection in place.</div>
           </div>
           <div class="row-control">
             <button class="keybtn" id="hotkey" aria-label="Change shortcut"></button>
-            <button class="link" id="hotkey-reset">Reset</button>
+            <button class="link" id="hotkey-reset" data-i18n="reset">Reset</button>
           </div>
         </div>
         <div class="row">
           <div class="row-text">
-            <div class="row-title">Launch at login</div>
-            <div class="row-desc">Start Gramdy in the tray when you sign in.</div>
+            <div class="row-title" data-i18n="login">Launch at login</div>
+            <div class="row-desc" data-i18n="login_desc">Start Gramdy in the tray when you sign in.</div>
           </div>
           <div class="row-control">
             <label class="switch"><input type="checkbox" id="autostart"><span></span></label>
           </div>
         </div>
+        <div class="row">
+          <div class="row-text">
+            <div class="row-title" data-i18n="language">Language</div>
+            <div class="row-desc" data-i18n="language_desc">Language of the Gramdy window.</div>
+          </div>
+          <div class="row-control"><select class="text select" id="language" aria-label="Language"></select></div>
+        </div>
       </div>
 
-      <h2 class="group-title">Model</h2>
+      <h2 class="group-title" data-i18n="g_model">Model</h2>
       <div class="card list">
         <div class="row">
           <div class="row-text">
-            <div class="row-title">Server URL</div>
-            <div class="row-desc">Any OpenAI-compatible server running on your computer, like Ollama or LM Studio.</div>
+            <div class="row-title" data-i18n="server_url">Server URL</div>
+            <div class="row-desc" data-i18n="server_desc">Any OpenAI-compatible server running on your computer, like Ollama or LM Studio.</div>
           </div>
           <div class="row-control wide"><input class="text" id="base_url" spellcheck="false" autocomplete="off"></div>
         </div>
         <div class="row">
           <div class="row-text">
-            <div class="row-title">Model</div>
-            <div class="row-desc" id="model-desc">Pick one from your server or type a name.</div>
+            <div class="row-title" data-i18n="model">Model</div>
+            <div class="row-desc" id="model-desc" data-i18n="model_desc">Pick one from your server or type a name.</div>
           </div>
           <div class="row-control wide"><input class="text" id="model" list="models" spellcheck="false" autocomplete="off"><datalist id="models"></datalist></div>
         </div>
         <div class="row">
           <div class="row-text">
-            <div class="row-title">Connection</div>
-            <div class="row-desc" id="conn-desc">Check that Gramdy can reach the server.</div>
+            <div class="row-title" data-i18n="connection">Connection</div>
+            <div class="row-desc" id="conn-desc" data-i18n="conn_desc">Check that Gramdy can reach the server.</div>
           </div>
-          <div class="row-control"><span class="pill hidden" id="conn-pill"></span><button class="btn" id="test">Test connection</button></div>
+          <div class="row-control"><span class="pill hidden" id="conn-pill"></span><button class="btn" id="test" data-i18n="test">Test connection</button></div>
         </div>
         <details class="more">
-          <summary>More options</summary>
+          <summary data-i18n="more">More options</summary>
           <div class="row">
             <div class="row-text">
-              <div class="row-title">API key</div>
-              <div class="row-desc">Only needed for servers that ask for one. Local servers ignore it.</div>
+              <div class="row-title" data-i18n="api_key">API key</div>
+              <div class="row-desc" data-i18n="api_desc">Only needed for servers that ask for one. Local servers ignore it.</div>
             </div>
             <div class="row-control wide"><input class="text" id="api_key" type="password" autocomplete="off" spellcheck="false"></div>
           </div>
           <div class="row">
             <div class="row-text">
-              <div class="row-title">Timeout</div>
-              <div class="row-desc">Seconds to wait for the model. The first request after a break can be slow while it loads.</div>
+              <div class="row-title" data-i18n="timeout">Timeout</div>
+              <div class="row-desc" data-i18n="timeout_desc">Seconds to wait for the model. The first request after a break can be slow while it loads.</div>
             </div>
             <div class="row-control"><input class="text narrow" id="timeout_secs" type="number" min="5" max="300"></div>
           </div>
         </details>
       </div>
 
-      <h2 class="group-title">Prompt</h2>
+      <h2 class="group-title" data-i18n="g_prompt">Prompt</h2>
       <div class="card list">
         <div class="row stack">
           <div class="row-text">
-            <div class="row-title">Instructions for the model</div>
-            <div class="row-desc">Sent with every fix. Keep it short and strict: small models follow simple rules best. Your text is added after it.</div>
+            <div class="row-title" data-i18n="prompt_title">Instructions for the model</div>
+            <div class="row-desc" data-i18n="prompt_desc">Sent with every fix. Keep it short and strict: small models follow simple rules best. Your text is added after it.</div>
           </div>
           <textarea class="area" id="system_prompt" rows="6" spellcheck="false" aria-label="System prompt"></textarea>
-          <div class="row-foot"><button class="link" id="prompt-reset">Reset to default</button></div>
+          <div class="row-foot"><button class="link" id="prompt-reset" data-i18n="prompt_reset">Reset to default</button></div>
         </div>
       </div>
 
-      <h2 class="group-title">App prompts</h2>
-      <p class="muted section-note">Extra instructions for text that comes from a specific app (matched by its program name). They are added to the instructions above.</p>
+      <h2 class="group-title" data-i18n="g_apps">App prompts</h2>
+      <p class="muted section-note" data-i18n="apps_note">Extra instructions for text that comes from a specific app (matched by its program name). They are added to the instructions above.</p>
       <div class="card list">
         <div id="profiles"></div>
-        <div class="row add-row"><button class="btn" id="profile-add">+ Add an app</button></div>
+        <div class="row add-row"><button class="btn" id="profile-add" data-i18n="add_app">+ Add an app</button></div>
       </div>
 
-      <h2 class="group-title">Experimental</h2>
+      <h2 class="group-title" data-i18n="g_exp">Experimental</h2>
       <div class="card list">
         <div class="row">
           <div class="row-text">
-            <div class="row-title">Fast engine (GECToR)</div>
-            <div class="row-desc">A second shortcut that runs a small grammar model on your CPU in milliseconds. Fixes grammar and obvious typos, but fewer mistakes than the main model. Restart Gramdy to apply.</div>
+            <div class="row-title" data-i18n="gector_title">Fast engine (GECToR)</div>
+            <div class="row-desc" data-i18n="gector_desc">A second shortcut that runs a small grammar model on your CPU in milliseconds. Fixes grammar and obvious typos, but fewer mistakes than the main model. Restart Gramdy to apply.</div>
           </div>
           <div class="row-control"><label class="switch"><input type="checkbox" id="enable_gector"><span></span></label></div>
         </div>
         <div class="row sub hidden" id="gector-rows">
           <div class="row-text">
-            <div class="row-title">Fast engine shortcut</div>
-            <div class="row-desc">Needs the GECToR model files; see the README.</div>
+            <div class="row-title" data-i18n="gector_sc">Fast engine shortcut</div>
+            <div class="row-desc" data-i18n="gector_sc_desc">Needs the GECToR model files; see the README.</div>
           </div>
           <div class="row-control"><button class="keybtn" id="hotkey_gector" aria-label="Change fast engine shortcut"></button></div>
         </div>
@@ -198,22 +205,22 @@
 
     <!-- ───────────── About ───────────── -->
     <section class="page" id="page-about">
-      <header class="page-head"><h1>About</h1></header>
+      <header class="page-head"><h1 data-i18n="about">About</h1></header>
       <div class="card about">
         <img class="logo big" src="gramdy-logo.png" alt="">
         <div>
           <div class="about-name">Gramdy <span class="muted" id="version"></span></div>
-          <p>Fix your English grammar in any app with a model that runs on your own computer. Your text never leaves it.</p>
+          <p data-i18n="about_desc">Fix your English grammar in any app with a model that runs on your own computer. Your text never leaves it.</p>
         </div>
       </div>
       <div class="card list">
         <div class="row">
-          <div class="row-text"><div class="row-title">Config folder</div><div class="row-desc" id="config-dir"></div></div>
-          <div class="row-control"><button class="btn" id="open-config">Open</button></div>
+          <div class="row-text"><div class="row-title" data-i18n="config_folder">Config folder</div><div class="row-desc" id="config-dir"></div></div>
+          <div class="row-control"><button class="btn" id="open-config" data-i18n="open">Open</button></div>
         </div>
         <div class="row">
-          <div class="row-text"><div class="row-title">Built on Handy</div><div class="row-desc">The shortcut-and-paste engine comes from Handy, an open source speech-to-text app by CJ Pais (MIT).</div></div>
-          <div class="row-control"><button class="btn" data-url="https://github.com/cjpais/Handy">Handy on GitHub</button></div>
+          <div class="row-text"><div class="row-title" data-i18n="built_on">Built on Handy</div><div class="row-desc" data-i18n="built_desc">The shortcut-and-paste engine comes from Handy, an open source speech-to-text app by CJ Pais (MIT).</div></div>
+          <div class="row-control"><button class="btn" data-url="https://github.com/cjpais/Handy" data-i18n="handy_btn">Handy on GitHub</button></div>
         </div>
       </div>
     </section>
@@ -221,6 +228,7 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

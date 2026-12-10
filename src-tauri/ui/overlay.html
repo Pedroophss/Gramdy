@@ -22,15 +22,17 @@
 </head>
 <body>
 <div id="pill"><div id="icon"></div><div id="text"></div></div>
+<script src="i18n.js"></script>
 <script>
   const pill = document.getElementById("pill"), icon = document.getElementById("icon"), text = document.getElementById("text");
   // Called from Rust: kind = "work" | "ok" | "info" | "err"
-  window.setState = (kind, msg) => {
+  window.setState = (kind, key, arg) => {
     pill.className = (kind === "work" ? "" : kind) + " show";
-    text.textContent = msg;
+    text.textContent = t(key) + (arg ? " · " + arg : "");
     icon.className = kind === "work" ? "spin" : "";
     icon.textContent = kind === "ok" ? "✓" : kind === "err" ? "✕" : kind === "info" ? "•" : "";
   };
+  window.setLang = setLang;
   window.hideNow = () => { pill.classList.remove("show"); };
 </script>
 </body>

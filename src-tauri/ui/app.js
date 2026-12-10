@@ -9,7 +9,7 @@ const invoke = tauri ? tauri.core.invoke : mockInvoke;
 function mockInvoke(cmd, args = {}) {
   const wait = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
   mockInvoke.settings = mockInvoke.settings || {
-    hotkey: "ctrl+shift+g", enable_gector: false, hotkey_gector: "ctrl+shift+h", gector_dir: "", spellcheck: true,
+    hotkey: "ctrl+shift+g", language: "", system_prompt: "", app_profiles: [], enable_gector: false, hotkey_gector: "ctrl+shift+h", gector_dir: "", spellcheck: true,
     spell_dict: "", base_url: "http://127.0.0.1:11434/v1", model: "qwen2.5:3b", api_key: "", timeout_secs: 60,
   };
   switch (cmd) {
@@ -71,6 +71,31 @@ function renderHotkeyChips() {
   });
 }
 
+/* ───────────────────────── language ───────────────────────── */
+function applyI18n() {
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+    el.innerHTML = t(el.dataset.i18nHtml).replace("{keys}", '<span class="keys" data-hotkey></span>');
+  });
+  document.title = "Gramdy";
+  $("status-text").textContent = t(statusState.key, statusState.vars);
+  document.querySelectorAll("#examples .chip").forEach((b, i) => { b.textContent = t("sample", { n: i + 1 }); });
+  if (settings) { renderHotkeyChips(); renderProfiles(); renderConn(); }
+}
+
+function fillLanguages() {
+  $("language").replaceChildren(...LANGS.map(([code, name]) => Object.assign(new Option(name, code))));
+  $("language").value = currentLang;
+}
+$("language").addEventListener("change", () => {
+  settings.language = $("language").value;
+  setLang(settings.language);
+  applyI18n();
+  save();
+});
+
 /* ───────────────────────── navigation ───────────────────────── */
 function showPage(name) {
   document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + name));
@@ -79,38 +104,54 @@ function showPage(name) {
 document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.page)));
 
 /* ───────────────────────── status / connection ───────────────────────── */
-function setStatus(kind, text) {
+let statusState = { kind: "", key: "st_checking", vars: {} };
+function setStatus(kind, key, vars = {}) {
+  statusState = { kind, key, vars };
   $("status-dot").className = "dot " + kind;
-  $("status-text").textContent = text;
+  $("status-text").textContent = t(key, vars);
+}
+
+// Last connection result, kept so it can be re-rendered when the language changes.
+let connState = null;
+function renderConn() {
+  const pill = $("conn-pill"), st = connState;
+  if (!st) return;
+  pill.classList.remove("hidden");
+  if (st.kind === "checking") { pill.className = "pill muted"; pill.textContent = t("checking"); return; }
+  if (st.kind === "ok") {
+    pill.className = "pill"; pill.textContent = t("connected");
+    $("conn-desc").textContent = t(st.n === 1 ? "conn_one" : "conn_many", { n: st.n, ms: st.ms });
+    $("model-desc").textContent = t("model_desc");
+  } else if (st.kind === "missing") {
+    pill.className = "pill warn"; pill.textContent = t("model_missing");
+    $("conn-desc").textContent = t("conn_missing", { model: st.model });
+    $("model-desc").textContent = t("model_desc_missing", { model: st.model });
+  } else {
+    pill.className = "pill bad"; pill.textContent = t("not_reachable");
+    $("conn-desc").textContent = t("conn_err", { err: st.err });
+  }
 }
 
 async function checkConnection({ announce = false } = {}) {
-  const pill = $("conn-pill");
   const btn = $("test");
   btn.disabled = true;
-  if (announce) { pill.className = "pill muted"; pill.textContent = "Checking…"; }
+  if (announce) { connState = { kind: "checking" }; renderConn(); }
   try {
     const candidate = { ...settings, ...readForm() };
     const info = await invoke("test_connection", { candidate });
-    const have = info.models.includes(candidate.model);
     $("models").replaceChildren(...info.models.map((m) => Object.assign(document.createElement("option"), { value: m })));
-    if (have) {
-      setStatus("ok", "Ready · " + candidate.model);
-      pill.className = "pill"; pill.textContent = "Connected";
-      $("conn-desc").textContent = `${info.models.length} model${info.models.length === 1 ? "" : "s"} available · ${info.ms} ms`;
-      $("model-desc").textContent = "Pick one from your server or type a name.";
+    if (info.models.includes(candidate.model)) {
+      setStatus("ok", "st_ready", { model: candidate.model });
+      connState = { kind: "ok", n: info.models.length, ms: info.ms };
     } else {
-      setStatus("warn", "Model not installed");
-      pill.className = "pill warn"; pill.textContent = "Model missing";
-      $("conn-desc").textContent = `Connected, but “${candidate.model}” is not on the server.`;
-      $("model-desc").textContent = `Not installed yet. In a terminal run: ollama pull ${candidate.model}`;
+      setStatus("warn", "st_missing");
+      connState = { kind: "missing", model: candidate.model };
     }
   } catch (e) {
-    setStatus("bad", "Model server not reachable");
-    pill.className = "pill bad"; pill.textContent = "Not reachable";
-    $("conn-desc").textContent = "Is Ollama running? " + String(e).slice(0, 140);
+    setStatus("bad", "st_unreachable");
+    connState = { kind: "bad", err: String(e).slice(0, 140) };
   } finally {
-    pill.classList.remove("hidden");
+    renderConn();
     btn.disabled = false;
   }
 }
@@ -152,8 +193,8 @@ async function save() {
   settings = { ...settings, ...readForm() };
   try {
     await invoke("save_settings", { updated: settings });
-    toast("Saved");
-    if (previous.enable_gector !== settings.enable_gector) toast("Restart Gramdy to apply the fast engine change");
+    toast(t("saved"));
+    if (previous.enable_gector !== settings.enable_gector) toast(t("restart_note"));
     checkConnection();
   } catch (e) {
     settings = previous;
@@ -167,7 +208,7 @@ $("system_prompt").addEventListener("input", scheduleSave);
 $("prompt-reset").addEventListener("click", () => { $("system_prompt").value = DEFAULT_PROMPT; scheduleSave(); });
 
 /* ── app prompts ── */
-function profileLabel(p) { return p.name.trim() || p.exe || "New app"; }
+function profileLabel(p) { return p.name.trim() || p.exe || t("new_app"); }
 
 function renderProfiles() {
   const box = $("profiles");
@@ -178,19 +219,19 @@ function renderProfiles() {
     card.innerHTML = `
       <div class="row stack">
         <div class="p-head">
-          <input class="text" data-k="name" placeholder="Name, e.g. Slack" spellcheck="false" aria-label="Name">
+          <input class="text" data-k="name" placeholder="${t("ph_name")}" spellcheck="false" aria-label="${t("ph_name")}">
           <label class="switch" title="Enabled"><input type="checkbox" data-k="enabled"><span></span></label>
-          <button class="link" data-del>Delete</button>
+          <button class="link" data-del>${t("delete")}</button>
         </div>
         <div class="p-exe">
-          <span class="p-label">Program</span>
-          <input class="text" data-k="exe" placeholder="slack.exe" spellcheck="false" aria-label="Program name">
-          <button class="btn" data-detect>Detect</button>
+          <span class="p-label">${t("program")}</span>
+          <input class="text" data-k="exe" placeholder="slack.exe" spellcheck="false" aria-label="${t("program")}">
+          <button class="btn" data-detect>${t("detect")}</button>
         </div>
-        <textarea class="area" data-k="prompt" rows="3" placeholder="e.g. This is a chat message: keep it casual and keep emojis." spellcheck="false" aria-label="Instructions"></textarea>
+        <textarea class="area" data-k="prompt" rows="3" placeholder="${t("ph_instr")}" spellcheck="false" aria-label="${t("prompt_title")}"></textarea>
         <div class="p-free">
           <label class="switch"><input type="checkbox" data-k="rewrite"><span></span></label>
-          <div><div class="p-label strong">Free mode</div><div class="row-desc">Use these instructions instead of the grammar ones, so the model can rewrite, change tone or translate. The result is pasted without the safety checks.</div></div>
+          <div><div class="p-label strong">${t("free_mode")}</div><div class="row-desc">${t("free_desc")}</div></div>
         </div>
       </div>`;
     card.querySelectorAll("[data-k]").forEach((el) => {
@@ -204,14 +245,14 @@ function renderProfiles() {
     const detect = card.querySelector("[data-detect]");
     detect.addEventListener("click", async () => {
       detect.disabled = true;
-      for (let s = 3; s > 0; s--) { detect.textContent = `Switch app… ${s}`; await new Promise((r) => setTimeout(r, 1000)); }
-      detect.textContent = "Detecting…";
+      for (let s = 3; s > 0; s--) { detect.textContent = t("detect_wait", { n: s }); await new Promise((r) => setTimeout(r, 1000)); }
+      detect.textContent = t("detecting");
       try {
         const exe = await invoke("detect_app", { seconds: 0 });
         p.exe = exe;
         if (!p.name.trim()) p.name = exe.replace(/\.exe$/i, "").replace(/^./, (c) => c.toUpperCase());
         renderProfiles(); scheduleSave();
-      } catch (e) { toast(String(e), true); detect.disabled = false; detect.textContent = "Detect"; }
+      } catch (e) { toast(String(e), true); detect.disabled = false; detect.textContent = t("detect"); }
     });
     box.append(card);
   });
@@ -225,7 +266,7 @@ $("profile-add").addEventListener("click", () => {
 
 function fillTryProfiles() {
   const sel = $("try-profile"), keep = sel.value;
-  sel.replaceChildren(new Option("Default", ""), ...settings.app_profiles.map((p, i) => new Option(profileLabel(p), String(i))));
+  sel.replaceChildren(new Option(t("default"), ""), ...settings.app_profiles.map((p, i) => new Option(profileLabel(p), String(i))));
   sel.value = [...sel.options].some((o) => o.value === keep) ? keep : "";
   $("try-profile-wrap").classList.toggle("hidden", settings.app_profiles.length === 0);
 }
@@ -236,7 +277,7 @@ $("enable_gector").addEventListener("change", () => {
 $("test").addEventListener("click", () => checkConnection({ announce: true }));
 
 $("autostart").addEventListener("change", async (e) => {
-  try { await invoke("set_autostart", { enabled: e.target.checked }); toast(e.target.checked ? "Gramdy will start at login" : "Launch at login is off"); }
+  try { await invoke("set_autostart", { enabled: e.target.checked }); toast(t(e.target.checked ? "login_on" : "login_off")); }
   catch (err) { e.target.checked = !e.target.checked; toast(String(err), true); }
 });
 
@@ -260,7 +301,7 @@ function recordShortcut(button, field, fallback) {
     if (button.classList.contains("recording")) return;
     const before = settings[field];
     button.classList.add("recording");
-    button.textContent = "Press the new shortcut…";
+    button.textContent = t("press_new");
 
     const finish = async (value) => {
       window.removeEventListener("keydown", onKey, true);
@@ -282,7 +323,7 @@ function recordShortcut(button, field, fallback) {
       if (e.key === "Escape") return finish(null);
       const key = keyFromEvent(e);
       if (!key) return; // only a modifier so far
-      if (!(e.ctrlKey || e.altKey || e.metaKey)) { toast("Use Ctrl, Alt or Win together with a key", true); return; }
+      if (!(e.ctrlKey || e.altKey || e.metaKey)) { toast(t("need_mod"), true); return; }
       const mods = [e.ctrlKey && "ctrl", e.altKey && "alt", e.shiftKey && "shift", e.metaKey && "super"].filter(Boolean);
       finish([...mods, key].join("+"));
     };
@@ -313,7 +354,7 @@ input.addEventListener("input", updateCount);
 
 const chips = $("examples");
 EXAMPLES.forEach((text, i) => {
-  const b = Object.assign(document.createElement("button"), { className: "chip", textContent: "Sample " + (i + 1), type: "button" });
+  const b = Object.assign(document.createElement("button"), { className: "chip", textContent: t("sample", { n: i + 1 }), type: "button" });
   b.addEventListener("click", () => { input.value = text; updateCount(); input.focus(); });
   chips.append(b);
 });
@@ -357,18 +398,18 @@ function setView(view) {
 document.querySelectorAll("#view-seg button").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
 
 const REASONS = {
-  "model added commentary": "the model added extra commentary",
-  "rewrote too much": "the model rewrote too much",
-  "length changed too much": "the length changed too much",
-  "line breaks changed": "the line breaks changed",
+  "model added commentary": "why_commentary",
+  "rewrote too much": "why_rewrote",
+  "length changed too much": "why_length",
+  "line breaks changed": "why_breaks",
 };
 
 async function fixIt() {
   const text = input.value;
-  if (!text.trim()) { toast("Type or paste some text first", true); input.focus(); return; }
-  const btn = $("fix");
+  if (!text.trim()) { toast(t("t_type_first"), true); input.focus(); return; }
+  const btn = $("fix"), label = btn.querySelector("[data-i18n]");
   btn.disabled = true;
-  btn.firstChild.textContent = "Fixing… ";
+  label.textContent = t("fixing_btn");
   try {
     const profile = $("try-profile").value === "" ? null : Number($("try-profile").value);
     const r = await invoke("fix_text", { text, profile });
@@ -381,21 +422,21 @@ async function fixIt() {
     $("copy").classList.toggle("hidden", r.status !== "fixed");
     $("use").classList.toggle("hidden", r.status !== "fixed");
     $("view-seg").classList.toggle("hidden", r.status !== "fixed");
-    if (r.status === "fixed") { pill.className = "pill"; pill.textContent = "✓ Fixed"; }
-    else if (r.status === "unchanged") { pill.className = "pill muted"; pill.textContent = "No changes needed"; }
-    else { pill.className = "pill warn"; pill.textContent = "Kept your original"; $("result-meta").textContent += ` · ${REASONS[r.reason] || r.reason}`; }
+    if (r.status === "fixed") { pill.className = "pill"; pill.textContent = t("r_fixed"); }
+    else if (r.status === "unchanged") { pill.className = "pill muted"; pill.textContent = t("r_unchanged"); }
+    else { pill.className = "pill warn"; pill.textContent = t("r_kept"); $("result-meta").textContent += ` · ${REASONS[r.reason] ? t(REASONS[r.reason]) : r.reason}`; }
   } catch (e) {
     toast(String(e), true);
   } finally {
     btn.disabled = false;
-    btn.firstChild.textContent = "Fix grammar ";
+    label.textContent = t("fix");
   }
 }
 $("fix").addEventListener("click", fixIt);
 input.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); fixIt(); } });
 
 $("copy").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText(lastFixed); toast("Copied"); } catch { toast("Could not copy", true); }
+  try { await navigator.clipboard.writeText(lastFixed); toast(t("t_copied")); } catch { toast(t("t_copy_fail"), true); }
 });
 $("use").addEventListener("click", () => { input.value = lastFixed; updateCount(); $("result").classList.add("hidden"); input.focus(); });
 
@@ -421,7 +462,13 @@ if (tauri) {
 (async function boot() {
   settings = await invoke("get_settings");
   DEFAULT_PROMPT = await invoke("default_prompt");
+  // First run: use the system language (stored, so the tray and the overlay follow it too).
+  const firstRun = !settings.language;
+  setLang(settings.language || navigator.language);
+  fillLanguages();
   fillForm();
+  applyI18n();
+  if (firstRun) { settings.language = currentLang; invoke("save_settings", { updated: settings }).catch(() => {}); }
   updateCount();
   invoke("get_autostart").then((v) => { $("autostart").checked = v; }).catch(() => {});
   invoke("app_info").then((i) => { $("version").textContent = "v" + i.version; $("config-dir").textContent = i.config_dir; }).catch(() => {});

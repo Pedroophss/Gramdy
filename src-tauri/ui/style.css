@@ -15,9 +15,9 @@
   --mark: #fff0a0;
   --good: #1d6b46;
   --warn: #8a5a00;
-  --display: "Crossing Ink", Georgia, "Times New Roman", serif;
-  --ink-font: "Crossing Ink", Georgia, "Times New Roman", serif;
-  --text-font: "Crossing Ink", Georgia, "Times New Roman", serif;
+  --display: "Crossing Ink", Georgia, "Times New Roman", "Yu Gothic UI", "Microsoft YaHei UI", "Nirmala UI", "Segoe UI", serif;
+  --ink-font: "Crossing Ink", Georgia, "Times New Roman", "Yu Gothic UI", "Microsoft YaHei UI", "Nirmala UI", "Segoe UI", serif;
+  --text-font: "Crossing Ink", Georgia, "Times New Roman", "Yu Gothic UI", "Microsoft YaHei UI", "Nirmala UI", "Segoe UI", serif;
   color-scheme: light;
 }
 
@@ -42,7 +42,7 @@ html, body { overflow: hidden; }
 
 /* spiral holes down the left edge */
 .app::before {
-  content: ""; flex: none; width: 34px; border-right: 2px solid var(--margin);
+  content: ""; flex: none; width: 34px; border-inline-end: 2px solid var(--margin);
   background: radial-gradient(circle at 17px 16px, var(--hole) 0 5px, #aeb4be 5px 6.5px, transparent 7px) 0 0 / 34px 58px repeat-y;
 }
 
@@ -53,7 +53,7 @@ html, body { overflow: hidden; }
 .logo.big { width: 84px; height: 84px; }
 .nav { display: flex; flex-direction: column; gap: 6px; }
 .nav-item {
-  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; cursor: pointer;
   padding: 7px 12px; border: 0; background: none; border-radius: 12px; font: 600 17px var(--ink-font); color: var(--text);
 }
 .nav-item svg { width: 19px; height: 19px; flex: none; }
@@ -183,7 +183,7 @@ details.more[open] summary { border-bottom: 2px dotted #b9c3d1; }
 .about-name .muted { font: 600 16px var(--ink-font); }
 
 /* ── title bar (replaces the Windows one) ── */
-.titlebar { height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 0 0 12px; background: var(--paper); border-bottom: 2px solid var(--margin); position: relative; user-select: none; }
+.titlebar { direction: ltr; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 0 0 12px; background: var(--paper); border-bottom: 2px solid var(--margin); position: relative; user-select: none; }
 .tb-logo { width: 22px; height: 22px; }
 .tb-title { font: 600 17px var(--ink-font); flex: 1; }
 .tb-btns { display: flex; height: 100%; }

@@ -18,6 +18,34 @@ use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
+/// Tray menu entries: (open, config folder, quit) per language.
+fn tray_labels(lang: &str) -> (&'static str, &'static str, &'static str) {
+    match lang {
+        "pt" => ("Abrir o Gramdy", "Abrir pasta de configuração", "Sair do Gramdy"),
+        "es" => ("Abrir Gramdy", "Abrir carpeta de configuración", "Salir de Gramdy"),
+        "fr" => ("Ouvrir Gramdy", "Ouvrir le dossier de configuration", "Quitter Gramdy"),
+        "de" => ("Gramdy öffnen", "Konfigurationsordner öffnen", "Gramdy beenden"),
+        "ru" => ("Открыть Gramdy", "Открыть папку настроек", "Выйти из Gramdy"),
+        "zh" => ("打开 Gramdy", "打开配置文件夹", "退出 Gramdy"),
+        "ja" => ("Gramdy を開く", "設定フォルダーを開く", "Gramdy を終了"),
+        "hi" => ("Gramdy खोलें", "कॉन्फ़िग फ़ोल्डर खोलें", "Gramdy बंद करें"),
+        "ar" => ("فتح Gramdy", "فتح مجلد الإعدادات", "إنهاء Gramdy"),
+        _ => ("Open Gramdy", "Open config folder", "Quit Gramdy"),
+    }
+}
+
+/// The tray menu items, kept so the language can change while the app runs.
+struct TrayItems(MenuItem<tauri::Wry>, MenuItem<tauri::Wry>, MenuItem<tauri::Wry>);
+
+pub fn apply_tray_language(app: &AppHandle, lang: &str) {
+    if let Some(items) = app.try_state::<TrayItems>() {
+        let (open, config, quit) = tray_labels(lang);
+        let _ = items.0.set_text(open);
+        let _ = items.1.set_text(config);
+        let _ = items.2.set_text(quit);
+    }
+}
+
 /// (Re)registers the global shortcuts from `settings`, replacing any registered before.
 pub fn register_hotkeys(app: &AppHandle, settings: &Settings) -> Result<(), String> {
     let shortcuts = app.global_shortcut();
@@ -120,9 +148,11 @@ pub fn run() {
 
             overlay::init(&handle);
 
-            let open = MenuItem::with_id(app, "open", "Open Gramdy", true, None::<&str>)?;
-            let config = MenuItem::with_id(app, "config", "Open config folder", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit Gramdy", true, None::<&str>)?;
+            let (t_open, t_config, t_quit) = tray_labels(&settings.language);
+            let open = MenuItem::with_id(app, "open", t_open, true, None::<&str>)?;
+            let config = MenuItem::with_id(app, "config", t_config, true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", t_quit, true, None::<&str>)?;
+            app.manage(TrayItems(open.clone(), config.clone(), quit.clone()));
             let menu = Menu::with_items(app, &[&open, &config, &quit])?;
             TrayIconBuilder::with_id("main")
                 .icon(tauri::include_image!("icons/gramdy/32x32.png"))

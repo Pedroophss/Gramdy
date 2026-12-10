@@ -26,6 +26,8 @@ pub struct Settings {
     pub timeout_secs: u64,
     /// Custom system prompt for the model. Empty = the built-in default.
     pub system_prompt: String,
+    /// Window language code ("en", "pt"...). Empty until the window picks the system language.
+    pub language: String,
     /// Extra instructions for specific apps (matched by executable name).
     pub app_profiles: Vec<AppProfile>,
 }
@@ -66,6 +68,7 @@ impl Default for Settings {
             api_key: String::new(),
             timeout_secs: 60,
             system_prompt: String::new(),
+            language: String::new(),
             app_profiles: Vec::new(),
         }
     }

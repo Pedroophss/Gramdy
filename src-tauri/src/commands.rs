@@ -29,6 +29,9 @@ pub fn save_settings(app: AppHandle, state: State<Mutex<Settings>>, updated: Set
         return Err(e);
     }
     settings::save(&app, &updated)?;
+    if updated.language != old.language {
+        crate::apply_tray_language(&app, &updated.language);
+    }
     *state.lock().map_err(|e| e.to_string())? = updated;
     Ok(())
 }

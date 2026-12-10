@@ -42,22 +42,29 @@ pub fn trigger(app: AppHandle, engine: Engine) {
         return;
     }
     std::thread::spawn(move || {
-        overlay::show(&app, overlay::Kind::Work, "Fixing…");
-        let (kind, shown, status) = match run(&app, engine) {
-            Ok(msg) if msg == "fixed" => (overlay::Kind::Ok, "Fixed".to_string(), msg),
-            Ok(msg) => (overlay::Kind::Info, capitalize(&msg), msg),
-            Err(e) => (overlay::Kind::Err, "Couldn't fix — see Gramdy".to_string(), format!("error: {e}")),
+        overlay::show(&app, overlay::Kind::Work, "ov_fixing", None);
+        let (kind, key, status) = match run(&app, engine) {
+            Ok(msg) if msg == "fixed" => (overlay::Kind::Ok, "ov_fixed", msg),
+            Ok(msg) => (overlay::Kind::Info, overlay_key(&msg), msg),
+            Err(e) => (overlay::Kind::Err, "ov_error", format!("error: {e}")),
         };
         set_status(&app, &status);
-        overlay::show(&app, kind, &shown);
+        overlay::show(&app, kind, key, None);
         BUSY.store(false, Ordering::SeqCst);
     });
 }
 
-fn capitalize(s: &str) -> String {
-    let s = s.split(" (").next().unwrap_or(s);
-    let mut c = s.chars();
-    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+/// Translation key (ui/i18n.js) for a result message.
+fn overlay_key(msg: &str) -> &'static str {
+    if msg.starts_with("kept original") {
+        "ov_kept"
+    } else if msg.starts_with("select some text") {
+        "ov_select"
+    } else if msg.starts_with("selection too long") {
+        "ov_toolong"
+    } else {
+        "ov_unchanged"
+    }
 }
 
 fn run(app: &AppHandle, engine: Engine) -> Result<String, String> {
@@ -82,7 +89,7 @@ fn fix_selection(app: &AppHandle, cb: &mut Clipboard, settings: &Settings, engin
     if let (Some(p), Engine::Llm) = (&profile, engine) {
         let label = if p.name.trim().is_empty() { p.exe.clone() } else { p.name.clone() };
         log::info!("using the app prompt \"{label}\" ({}{})", p.exe, if p.rewrite { ", free mode" } else { "" });
-        overlay::show(app, overlay::Kind::Work, &format!("Fixing · {label}"));
+        overlay::show(app, overlay::Kind::Work, "ov_fixing", Some(&label));
     }
     set_status(app, "reading selection...");
     let Some(original) = textio::capture_selection(app, cb)? else {

@@ -1,6 +1,8 @@
 //! A small floating pill ("Fixing...") shown while a hotkey fix runs.
 //! It never takes focus (so the paste still lands in the user's app) and ignores the mouse.
 use std::sync::atomic::{AtomicU64, Ordering};
+use crate::settings::Settings;
+use std::sync::Mutex;
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindowBuilder};
 
 const LABEL: &str = "overlay";
@@ -65,13 +67,16 @@ fn place(app: &AppHandle, w: &tauri::WebviewWindow) {
     }
 }
 
-/// Shows `msg`; a non-working kind hides itself after a moment.
-pub fn show(app: &AppHandle, kind: Kind, msg: &str) {
+/// Shows the translated message `key` (see ui/i18n.js), optionally followed by `arg`;
+/// a non-working kind hides itself after a moment.
+pub fn show(app: &AppHandle, kind: Kind, key: &str, arg: Option<&str>) {
     let Some(w) = app.get_webview_window(LABEL) else { return };
     let id = GEN.fetch_add(1, Ordering::SeqCst) + 1;
-    let msg_js = serde_json::to_string(msg).unwrap_or_else(|_| "\"\"".into());
+    let js = |v: &str| serde_json::to_string(v).unwrap_or_else(|_| "\"\"".into());
+    let lang = app.try_state::<Mutex<Settings>>().and_then(|s| s.lock().ok().map(|s| s.language.clone())).unwrap_or_default();
+    let arg_js = arg.map(js).unwrap_or_else(|| "null".into());
     place(app, &w);
-    let _ = w.eval(format!("window.setState('{}', {msg_js})", kind.js()));
+    let _ = w.eval(format!("window.setLang({}); window.setState('{}', {}, {arg_js})", js(&lang), kind.js(), js(key)));
     let _ = w.show();
     if !matches!(kind, Kind::Work) {
         let secs = if matches!(kind, Kind::Ok) { 1100 } else { 2200 };
