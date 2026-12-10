@@ -2,6 +2,7 @@
 //! paste the result over the selection.
 use crate::gector::Gector;
 use crate::guard::{self, Verdict};
+use crate::spell::Spell;
 use crate::settings::Settings;
 use crate::{llm, textio};
 use arboard::Clipboard;
@@ -22,6 +23,10 @@ pub enum Engine {
 /// The GECToR model, loaded in the background at startup.
 #[derive(Default)]
 pub struct GectorState(pub Mutex<Option<Arc<Gector>>>);
+
+/// The spell checker that runs before GECToR, loaded in the background at startup.
+#[derive(Default)]
+pub struct SpellState(pub Mutex<Option<Arc<Spell>>>);
 
 pub fn set_status(app: &AppHandle, text: &str) {
     log::info!("{text}");
@@ -83,7 +88,12 @@ fn fix_selection(app: &AppHandle, cb: &mut Clipboard, settings: &Settings, engin
                 .map_err(|e| e.to_string())?
                 .clone()
                 .ok_or("GECToR model is not loaded (check gector_dir in settings.json)")?;
-            model.correct(&original).map_err(|e| format!("{e:#}"))?
+            // GECToR does not fix spelling, so typos go through SymSpell first (if loaded).
+            let spelled = match app.state::<SpellState>().0.lock().map_err(|e| e.to_string())?.clone() {
+                Some(spell) if settings.spellcheck => spell.fix(&original).0,
+                _ => original.clone(),
+            };
+            model.correct(&spelled).map_err(|e| format!("{e:#}"))?
         }
     };
     log::info!("{engine:?} answered in {} ms", started.elapsed().as_millis());

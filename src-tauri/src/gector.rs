@@ -45,7 +45,7 @@ fn is_apostrophe(c: char) -> bool {
 /// Words of `text` with byte spans: a run of word characters (with one apostrophe inside),
 /// or a single punctuation mark. Same split as the model's reference implementation.
 /// Curly apostrophes are normalized to `'` in the word text (the model trained on straight ones).
-fn word_spans(text: &str) -> Vec<(String, usize, usize)> {
+pub(crate) fn word_spans(text: &str) -> Vec<(String, usize, usize)> {
     let chars: Vec<(usize, char)> = text.char_indices().collect();
     let mut out = Vec::new();
     let mut i = 0;

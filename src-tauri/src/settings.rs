@@ -11,6 +11,10 @@ pub struct Settings {
     pub hotkey_gector: String,
     /// Folder with the GECToR ONNX model. Empty = `<config dir>/models/gector-bert-en`.
     pub gector_dir: String,
+    /// Fix obvious typos (SymSpell) before GECToR, which does not fix spelling.
+    pub spellcheck: bool,
+    /// SymSpell dictionary. Empty = `<config dir>/models/spell-en/frequency_dictionary_en_82_765.txt`.
+    pub spell_dict: String,
     /// OpenAI-compatible base URL (Ollama, LM Studio, llama-server...).
     pub base_url: String,
     pub model: String,
@@ -25,6 +29,8 @@ impl Default for Settings {
             hotkey: "ctrl+shift+g".into(),
             hotkey_gector: "ctrl+shift+h".into(),
             gector_dir: String::new(),
+            spellcheck: true,
+            spell_dict: String::new(),
             base_url: "http://127.0.0.1:11434/v1".into(),
             model: "qwen2.5:3b".into(),
             api_key: String::new(),
@@ -65,4 +71,15 @@ pub fn gector_path(app: &AppHandle, settings: &Settings) -> PathBuf {
         return PathBuf::from(&settings.gector_dir);
     }
     config_dir(app).unwrap_or_default().join("models").join("gector-bert-en")
+}
+
+pub fn spell_dict_path(app: &AppHandle, settings: &Settings) -> PathBuf {
+    if !settings.spell_dict.is_empty() {
+        return PathBuf::from(&settings.spell_dict);
+    }
+    config_dir(app)
+        .unwrap_or_default()
+        .join("models")
+        .join("spell-en")
+        .join("frequency_dictionary_en_82_765.txt")
 }

@@ -13,10 +13,11 @@ Two engines, two hotkeys, so you can compare them on the same text:
 | Hotkey | Engine | Notes |
 |---|---|---|
 | `Ctrl+Shift+G` | Local LLM (Ollama `qwen2.5:3b`) | ~200 ms on GPU, fixes spelling too, may over-edit (guarded) |
-| `Ctrl+Shift+H` | GECToR (ONNX, CPU) | ~15-60 ms, grammar only (no spelling), never paraphrases |
+| `Ctrl+Shift+H` | SymSpell + GECToR (ONNX, CPU) | ~15-60 ms; SymSpell fixes obvious typos first (GECToR does no spelling), GECToR never paraphrases |
 
 GECToR model: [`proofbird/gector-bert-en`](https://huggingface.co/proofbird/gector-bert-en) v2.3.0 (Apache-2.0, ~430 MB). Put its files in `models/gector-bert-en` and set `gector_dir` in `settings.json`
 (default: `<config dir>/models/gector-bert-en`).
+Spelling uses SymSpell's [`frequency_dictionary_en_82_765.txt`](https://github.com/wolfgarbe/SymSpell) (MIT) in `models/spell-en` (`spell_dict`, toggle with `spellcheck`). It skips names, acronyms, URLs, e-mails and short words.
 
 It lives in the system tray. Settings are in `settings.json` (tray menu -> Open config folder): `hotkey`, `hotkey_gector`, `gector_dir`, `base_url`, `model`, `api_key`, `timeout_secs`.
 

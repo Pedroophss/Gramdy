@@ -4,6 +4,7 @@ mod guard;
 mod input;
 mod llm;
 mod settings;
+mod spell;
 mod textio;
 
 use std::sync::Mutex;
@@ -27,8 +28,22 @@ pub fn run() {
             let hotkey = settings.hotkey.clone();
             let hotkey_gector = settings.hotkey_gector.clone();
             let gector_dir = settings::gector_path(&handle, &settings);
+            let spell_dict = settings::spell_dict_path(&handle, &settings);
+            let spellcheck = settings.spellcheck;
             app.manage(Mutex::new(settings));
             app.manage(grammar::GectorState::default());
+            app.manage(grammar::SpellState::default());
+
+            if spellcheck {
+                let handle = handle.clone();
+                std::thread::spawn(move || match spell::Spell::load(&spell_dict) {
+                    Ok(spell) => {
+                        *handle.state::<grammar::SpellState>().0.lock().unwrap() = Some(std::sync::Arc::new(spell));
+                        log::info!("spell dictionary loaded from {}", spell_dict.display());
+                    }
+                    Err(e) => log::warn!("spell checker not available: {e:#}"),
+                });
+            }
 
             // Load the GECToR model in the background (about a second).
             {
