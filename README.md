@@ -8,7 +8,17 @@ Grammarly + [Handy](https://github.com/cjpais/Handy): select text in any app, pr
 3. A local OpenAI-compatible server (Ollama, LM Studio, llama-server) proofreads it at temperature 0.
 4. A guard rejects output that is not a minimal edit (chatter, rewrites, changed line breaks); then the fix is pasted over the selection.
 
-It lives in the system tray. Settings are in `settings.json` (tray menu -> Open config folder): `hotkey`, `base_url`, `model`, `api_key`, `timeout_secs`.
+Two engines, two hotkeys, so you can compare them on the same text:
+
+| Hotkey | Engine | Notes |
+|---|---|---|
+| `Ctrl+Shift+G` | Local LLM (Ollama `qwen2.5:3b`) | ~200 ms on GPU, fixes spelling too, may over-edit (guarded) |
+| `Ctrl+Shift+H` | GECToR (ONNX, CPU) | ~15-60 ms, grammar only (no spelling), never paraphrases |
+
+GECToR model: [`proofbird/gector-bert-en`](https://huggingface.co/proofbird/gector-bert-en) v2.3.0 (Apache-2.0, ~430 MB). Put its files in `models/gector-bert-en` and set `gector_dir` in `settings.json`
+(default: `<config dir>/models/gector-bert-en`).
+
+It lives in the system tray. Settings are in `settings.json` (tray menu -> Open config folder): `hotkey`, `hotkey_gector`, `gector_dir`, `base_url`, `model`, `api_key`, `timeout_secs`.
 
 ## Run
 Needs Rust (stable) and the MSVC C++ build tools on Windows. Start a local model server first, e.g. `ollama pull qwen2.5:3b`.

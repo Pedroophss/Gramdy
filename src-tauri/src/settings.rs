@@ -5,8 +5,12 @@ use tauri::{AppHandle, Manager};
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default)]
 pub struct Settings {
-    /// Global shortcut, e.g. "ctrl+shift+g".
+    /// Global shortcut for the LLM engine, e.g. "ctrl+shift+g".
     pub hotkey: String,
+    /// Global shortcut for the GECToR engine (fast, English-only tagger).
+    pub hotkey_gector: String,
+    /// Folder with the GECToR ONNX model. Empty = `<config dir>/models/gector-bert-en`.
+    pub gector_dir: String,
     /// OpenAI-compatible base URL (Ollama, LM Studio, llama-server...).
     pub base_url: String,
     pub model: String,
@@ -19,6 +23,8 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             hotkey: "ctrl+shift+g".into(),
+            hotkey_gector: "ctrl+shift+h".into(),
+            gector_dir: String::new(),
             base_url: "http://127.0.0.1:11434/v1".into(),
             model: "qwen2.5:3b".into(),
             api_key: String::new(),
@@ -38,7 +44,8 @@ pub fn load(app: &AppHandle) -> Settings {
     };
     let path = dir.join("settings.json");
     match std::fs::read_to_string(&path) {
-        Ok(text) => serde_json::from_str(&text).unwrap_or_else(|e| {
+        // Editors (Notepad, PowerShell 5) may write a UTF-8 BOM; serde_json rejects it.
+        Ok(text) => serde_json::from_str(text.trim_start_matches('\u{feff}')).unwrap_or_else(|e| {
             log::warn!("Invalid {}: {e}; using defaults", path.display());
             Settings::default()
         }),
@@ -51,4 +58,11 @@ pub fn load(app: &AppHandle) -> Settings {
             s
         }
     }
+}
+
+pub fn gector_path(app: &AppHandle, settings: &Settings) -> PathBuf {
+    if !settings.gector_dir.is_empty() {
+        return PathBuf::from(&settings.gector_dir);
+    }
+    config_dir(app).unwrap_or_default().join("models").join("gector-bert-en")
 }

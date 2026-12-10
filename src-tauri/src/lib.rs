@@ -1,3 +1,4 @@
+mod gector;
 mod grammar;
 mod guard;
 mod input;
@@ -24,7 +25,22 @@ pub fn run() {
             app.manage(input::EnigoState::new()?);
             let settings = settings::load(&handle);
             let hotkey = settings.hotkey.clone();
+            let hotkey_gector = settings.hotkey_gector.clone();
+            let gector_dir = settings::gector_path(&handle, &settings);
             app.manage(Mutex::new(settings));
+            app.manage(grammar::GectorState::default());
+
+            // Load the GECToR model in the background (about a second).
+            {
+                let handle = handle.clone();
+                std::thread::spawn(move || match gector::Gector::load(&gector_dir) {
+                    Ok(model) => {
+                        *handle.state::<grammar::GectorState>().0.lock().unwrap() = Some(std::sync::Arc::new(model));
+                        log::info!("GECToR model loaded from {}", gector_dir.display());
+                    }
+                    Err(e) => log::warn!("GECToR not available: {e:#}"),
+                });
+            }
 
             let open_config = MenuItem::with_id(app, "config", "Open config folder", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit Gramdy", true, None::<&str>)?;
@@ -60,15 +76,16 @@ pub fn run() {
                 }
             }
 
-            let result = app.global_shortcut().on_shortcut(hotkey.as_str(), |app, _shortcut, event| {
-                // Act on release so the user's fingers are off the hotkey.
-                if event.state() == ShortcutState::Released {
-                    grammar::trigger(app.clone());
+            for (key, engine) in [(hotkey, grammar::Engine::Llm), (hotkey_gector, grammar::Engine::Gector)] {
+                let result = app.global_shortcut().on_shortcut(key.as_str(), move |app, _shortcut, event| {
+                    // Act on release so the user's fingers are off the hotkey.
+                    if event.state() == ShortcutState::Released {
+                        grammar::trigger(app.clone(), engine);
+                    }
+                });
+                if let Err(e) = result {
+                    grammar::set_status(&handle, &format!("could not register '{key}': {e}"));
                 }
-            });
-            match result {
-                Ok(()) => {}
-                Err(e) => grammar::set_status(&handle, &format!("could not register '{hotkey}': {e}")),
             }
             Ok(())
         })

@@ -29,3 +29,6 @@ arboard = "3"
 # Keyboard injection (Ctrl+C / Ctrl+V), same crate Handy uses.
 enigo = "0.6.1"
 strsim = "0.11"
+ort = "2.0.0-rc.15"
+ndarray = "0.17.2"
+similar = "3.2.1"

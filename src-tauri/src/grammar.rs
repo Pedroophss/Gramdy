@@ -1,14 +1,27 @@
 //! The hotkey action: copy the selection, fix it with the local model,
 //! paste the result over the selection.
+use crate::gector::Gector;
 use crate::guard::{self, Verdict};
 use crate::settings::Settings;
 use crate::{llm, textio};
 use arboard::Clipboard;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager};
 
 static BUSY: AtomicBool = AtomicBool::new(false);
+
+#[derive(Clone, Copy, Debug)]
+pub enum Engine {
+    /// Local LLM through an OpenAI-compatible server (Ollama...). Fixes spelling too.
+    Llm,
+    /// GECToR tagger on ONNX Runtime: tens of ms, grammar only.
+    Gector,
+}
+
+/// The GECToR model, loaded in the background at startup.
+#[derive(Default)]
+pub struct GectorState(pub Mutex<Option<Arc<Gector>>>);
 
 pub fn set_status(app: &AppHandle, text: &str) {
     log::info!("{text}");
@@ -19,12 +32,12 @@ pub fn set_status(app: &AppHandle, text: &str) {
 
 /// Starts a grammar fix on a worker thread (never block the event loop:
 /// keyboard injection hops to the main thread and waits for it).
-pub fn trigger(app: AppHandle) {
+pub fn trigger(app: AppHandle, engine: Engine) {
     if BUSY.swap(true, Ordering::SeqCst) {
         return;
     }
     std::thread::spawn(move || {
-        let status = match run(&app) {
+        let status = match run(&app, engine) {
             Ok(msg) => msg,
             Err(e) => format!("error: {e}"),
         };
@@ -33,7 +46,7 @@ pub fn trigger(app: AppHandle) {
     });
 }
 
-fn run(app: &AppHandle) -> Result<String, String> {
+fn run(app: &AppHandle, engine: Engine) -> Result<String, String> {
     let settings: Settings = app
         .state::<Mutex<Settings>>()
         .lock()
@@ -43,12 +56,12 @@ fn run(app: &AppHandle) -> Result<String, String> {
     let mut cb = Clipboard::new().map_err(|e| format!("clipboard unavailable: {e}"))?;
     let backup = textio::Backup::save(&mut cb);
 
-    let result = fix_selection(app, &mut cb, &settings);
+    let result = fix_selection(app, &mut cb, &settings, engine);
     backup.restore(&mut cb);
     result
 }
 
-fn fix_selection(app: &AppHandle, cb: &mut Clipboard, settings: &Settings) -> Result<String, String> {
+fn fix_selection(app: &AppHandle, cb: &mut Clipboard, settings: &Settings, engine: Engine) -> Result<String, String> {
     set_status(app, "reading selection...");
     let Some(original) = textio::capture_selection(app, cb)? else {
         return Ok("select some text first".into());
@@ -57,9 +70,23 @@ fn fix_selection(app: &AppHandle, cb: &mut Clipboard, settings: &Settings) -> Re
         return Ok(format!("selection too long (max {} characters)", guard::MAX_CHARS));
     }
 
-    set_status(app, "fixing...");
-    let output = tauri::async_runtime::block_on(llm::fix(settings, &original))
-        .map_err(|e| format!("{e:#}"))?;
+    set_status(app, &format!("fixing ({engine:?})..."));
+    let started = std::time::Instant::now();
+    let output = match engine {
+        Engine::Llm => tauri::async_runtime::block_on(llm::fix(settings, &original))
+            .map_err(|e| format!("{e:#}"))?,
+        Engine::Gector => {
+            let model = app
+                .state::<GectorState>()
+                .0
+                .lock()
+                .map_err(|e| e.to_string())?
+                .clone()
+                .ok_or("GECToR model is not loaded (check gector_dir in settings.json)")?;
+            model.correct(&original).map_err(|e| format!("{e:#}"))?
+        }
+    };
+    log::info!("{engine:?} answered in {} ms", started.elapsed().as_millis());
 
     match guard::check(&original, &output) {
         Verdict::Accept(fixed) => {
