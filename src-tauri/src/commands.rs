@@ -80,10 +80,13 @@ pub async fn fix_text(state: State<'_, Mutex<Settings>>, text: String, profile: 
         return Err(format!("Text too long (max {} characters)", guard::MAX_CHARS));
     }
     let t = std::time::Instant::now();
-    let extra = profile.and_then(|i| settings.app_profiles.get(i)).map(|p| p.prompt.clone());
-    let output = llm::fix(&settings, &text, extra.as_deref()).await.map_err(|e| format!("{e:#}"))?;
+    let chosen = profile.and_then(|i| settings.app_profiles.get(i));
+    let extra = chosen.map(|p| llm::Extra { prompt: &p.prompt, rewrite: p.rewrite });
+    let free = chosen.is_some_and(|p| p.rewrite);
+    let output = llm::fix(&settings, &text, extra).await.map_err(|e| format!("{e:#}"))?;
     let ms = t.elapsed().as_millis();
-    let (status, text, reason) = match guard::check(&text, &output) {
+    let verdict = if free { guard::check_free(&text, &output) } else { guard::check(&text, &output) };
+    let (status, text, reason) = match verdict {
         Verdict::Accept(fixed) => ("fixed", fixed, None),
         Verdict::Unchanged => ("unchanged", text, None),
         Verdict::Reject(why) => ("kept", text, Some(why)),

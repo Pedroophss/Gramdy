@@ -38,6 +38,9 @@ pub struct AppProfile {
     pub exe: String,
     pub prompt: String,
     pub enabled: bool,
+    /// Free mode: the profile prompt replaces the base instructions and the result is not
+    /// limited to a minimal edit (rewrite, change tone, translate...).
+    pub rewrite: bool,
 }
 
 impl Settings {
@@ -129,9 +132,9 @@ mod tests {
     fn profile_matches_exe_case_insensitively_and_only_when_enabled() {
         let mut s = Settings::default();
         s.app_profiles = vec![
-            AppProfile { name: "Slack".into(), exe: "Slack.exe".into(), prompt: "Casual tone.".into(), enabled: true },
-            AppProfile { name: "Off".into(), exe: "off.exe".into(), prompt: "x".into(), enabled: false },
-            AppProfile { name: "Empty".into(), exe: "empty.exe".into(), prompt: "  ".into(), enabled: true },
+            AppProfile { name: "Slack".into(), exe: "Slack.exe".into(), prompt: "Casual tone.".into(), enabled: true, rewrite: false },
+            AppProfile { name: "Off".into(), exe: "off.exe".into(), prompt: "x".into(), enabled: false, rewrite: false },
+            AppProfile { name: "Empty".into(), exe: "empty.exe".into(), prompt: "  ".into(), enabled: true, rewrite: false },
         ];
         assert_eq!(s.profile_for("slack.exe").map(|p| p.name.as_str()), Some("Slack"));
         assert!(s.profile_for("off.exe").is_none());

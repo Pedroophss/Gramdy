@@ -78,8 +78,10 @@ fn run(app: &AppHandle, engine: Engine) -> Result<String, String> {
 fn fix_selection(app: &AppHandle, cb: &mut Clipboard, settings: &Settings, engine: Engine) -> Result<String, String> {
     // Which app the text comes from (it still has the focus; the overlay never takes it).
     let profile = active_app::foreground_exe().and_then(|exe| settings.profile_for(&exe).cloned());
+    log::info!("foreground app: {}", active_app::foreground_exe().unwrap_or_else(|| "unknown".into()));
     if let (Some(p), Engine::Llm) = (&profile, engine) {
         let label = if p.name.trim().is_empty() { p.exe.clone() } else { p.name.clone() };
+        log::info!("using the app prompt \"{label}\" ({}{})", p.exe, if p.rewrite { ", free mode" } else { "" });
         overlay::show(app, overlay::Kind::Work, &format!("Fixing · {label}"));
     }
     set_status(app, "reading selection...");
@@ -93,7 +95,7 @@ fn fix_selection(app: &AppHandle, cb: &mut Clipboard, settings: &Settings, engin
     set_status(app, &format!("fixing ({engine:?})..."));
     let started = std::time::Instant::now();
     let output = match engine {
-        Engine::Llm => tauri::async_runtime::block_on(llm::fix(settings, &original, profile.as_ref().map(|p| p.prompt.as_str())))
+        Engine::Llm => tauri::async_runtime::block_on(llm::fix(settings, &original, profile.as_ref().map(|p| llm::Extra { prompt: &p.prompt, rewrite: p.rewrite })))
             .map_err(|e| format!("{e:#}"))?,
         Engine::Gector => {
             let model = app
@@ -113,7 +115,12 @@ fn fix_selection(app: &AppHandle, cb: &mut Clipboard, settings: &Settings, engin
     };
     log::info!("{engine:?} answered in {} ms", started.elapsed().as_millis());
 
-    match guard::check(&original, &output) {
+    let verdict = if profile.as_ref().is_some_and(|p| p.rewrite) && matches!(engine, Engine::Llm) {
+        guard::check_free(&original, &output)
+    } else {
+        guard::check(&original, &output)
+    };
+    match verdict {
         Verdict::Accept(fixed) => {
             textio::paste_replace(app, cb, &fixed)?;
             Ok("fixed".into())

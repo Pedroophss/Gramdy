@@ -188,6 +188,10 @@ function renderProfiles() {
           <button class="btn" data-detect>Detect</button>
         </div>
         <textarea class="area" data-k="prompt" rows="3" placeholder="e.g. This is a chat message: keep it casual and keep emojis." spellcheck="false" aria-label="Instructions"></textarea>
+        <div class="p-free">
+          <label class="switch"><input type="checkbox" data-k="rewrite"><span></span></label>
+          <div><div class="p-label strong">Free mode</div><div class="row-desc">Use these instructions instead of the grammar ones, so the model can rewrite, change tone or translate. The result is pasted without the safety checks.</div></div>
+        </div>
       </div>`;
     card.querySelectorAll("[data-k]").forEach((el) => {
       const k = el.dataset.k;
@@ -214,7 +218,7 @@ function renderProfiles() {
   fillTryProfiles();
 }
 $("profile-add").addEventListener("click", () => {
-  settings.app_profiles.push({ name: "", exe: "", prompt: "", enabled: true });
+  settings.app_profiles.push({ name: "", exe: "", prompt: "", enabled: true, rewrite: false });
   renderProfiles();
   $("profiles").lastElementChild.querySelector('[data-k="name"]').focus();
 });

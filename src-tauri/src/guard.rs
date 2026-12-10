@@ -42,6 +42,25 @@ fn strip_wrapping(s: &str, original: &str) -> String {
     t
 }
 
+/// Free mode (app profile that may rewrite): only reject empty output; anything else is
+/// what the user asked for.
+pub fn check_free(original: &str, model_output: &str) -> Verdict {
+    let orig_core = original.trim();
+    if orig_core.is_empty() {
+        return Verdict::Reject("nothing selected");
+    }
+    let core = strip_wrapping(&strip_think(model_output), orig_core);
+    if core.is_empty() {
+        return Verdict::Reject("empty model output");
+    }
+    if core == orig_core {
+        return Verdict::Unchanged;
+    }
+    let lead = &original[..original.len() - original.trim_start().len()];
+    let trail = &original[original.trim_end().len()..];
+    Verdict::Accept(format!("{lead}{core}{trail}"))
+}
+
 pub fn check(original: &str, model_output: &str) -> Verdict {
     let orig_core = original.trim();
     if orig_core.is_empty() {
