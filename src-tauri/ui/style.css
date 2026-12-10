@@ -190,7 +190,7 @@ details.more[open] summary { border-bottom: 2px dotted #b9c3d1; }
 .tb-btns button { width: 46px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
 .tb-btns button:hover { background: rgba(21, 23, 26, .1); }
 .tb-btns button.close:hover { background: var(--red); color: #fff; }
-.tb-btns svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tb-btns button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; stroke-linejoin: round; filter: url(#pencil); }
 
 /* ── scrollbar: pen line on paper ── */
 ::-webkit-scrollbar { width: 16px; height: 16px; }
