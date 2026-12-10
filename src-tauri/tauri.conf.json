@@ -28,14 +28,33 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis"
+    ],
     "license": "MIT",
     "icon": [
       "icons/gramdy/32x32.png",
       "icons/gramdy/128x128.png",
       "icons/gramdy/128x128@2x.png",
-      "icons/gramdy/icon.icns",
       "icons/gramdy/icon.ico"
-    ]
+    ],
+    "shortDescription": "Fix your English in any app with a local model",
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": true,
+        "languages": [
+          "English",
+          "PortugueseBR",
+          "Spanish",
+          "French",
+          "German",
+          "Russian",
+          "SimpChinese",
+          "Japanese",
+          "Arabic"
+        ]
+      }
+    }
   }
 }
