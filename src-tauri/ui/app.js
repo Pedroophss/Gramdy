@@ -81,7 +81,7 @@ function applyI18n() {
   });
   document.title = "Gramdy";
   $("status-text").textContent = t(statusState.key, statusState.vars);
-  document.querySelectorAll("#examples .chip").forEach((b, i) => { b.textContent = t("sample", { n: i + 1 }); });
+  document.querySelectorAll("#examples .chip").forEach((b, i) => { b.title = t("sample", { n: i + 1 }); });
   if (settings) { renderHotkeyChips(); renderProfiles(); renderConn(); }
 }
 
@@ -354,7 +354,7 @@ input.addEventListener("input", updateCount);
 
 const chips = $("examples");
 EXAMPLES.forEach((text, i) => {
-  const b = Object.assign(document.createElement("button"), { className: "chip", textContent: t("sample", { n: i + 1 }), type: "button" });
+  const b = Object.assign(document.createElement("button"), { className: "chip", textContent: String(i + 1), type: "button", title: t("sample", { n: i + 1 }) });
   b.addEventListener("click", () => { input.value = text; updateCount(); input.focus(); });
   chips.append(b);
 });

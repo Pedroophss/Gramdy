@@ -236,3 +236,4 @@ details.more[open] summary { border-bottom: 2px dotted #b9c3d1; }
 .editor-foot .chip { padding: 2px 9px; font-size: 13px; white-space: nowrap; }
 .editor-foot .chips { flex-wrap: nowrap; }
 .editor-foot { padding-inline: 14px; gap: 6px; }
+.editor-foot .chip { min-width: 30px; padding: 2px 8px; text-align: center; }
