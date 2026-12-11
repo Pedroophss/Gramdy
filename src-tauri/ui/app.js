@@ -9,10 +9,14 @@ const invoke = tauri ? tauri.core.invoke : mockInvoke;
 function mockInvoke(cmd, args = {}) {
   const wait = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
   mockInvoke.settings = mockInvoke.settings || {
-    hotkey: "ctrl+shift+g", language: "", system_prompt: "", app_profiles: [], enable_gector: false, hotkey_gector: "ctrl+shift+h", gector_dir: "", spellcheck: true,
+    hotkey: "ctrl+shift+g", language: "", engine: "local", model_id: "qwen2.5-1.5b", gpu: true, system_prompt: "", app_profiles: [], enable_gector: false, hotkey_gector: "ctrl+shift+h", gector_dir: "", spellcheck: true,
     spell_dict: "", base_url: "http://127.0.0.1:11434/v1", model: "qwen2.5:3b", api_key: "", timeout_secs: 60,
   };
   switch (cmd) {
+    case "model_status": return wait(20, { gpu: "NVIDIA GeForce RTX 3050 Ti Laptop GPU", downloading: null, models: [
+      { id: "qwen2.5-1.5b", name: "Qwen2.5 1.5B (fast)", description: "Small and quick, fine for everyday corrections.", size: 1117320736, license: "Apache-2.0", ready: !!mockInvoke.ready },
+      { id: "qwen3-4b", name: "Qwen3 4B (better quality)", description: "Larger and more accurate, especially for other languages. Needs more memory.", size: 2497280256, license: "Apache-2.0", ready: false }] });
+    case "download_model": case "cancel_download": case "delete_model": return wait(10);
     case "get_settings": return wait(30, { ...mockInvoke.settings });
     case "save_settings": mockInvoke.settings = { ...args.updated }; return wait(60);
     case "set_hotkeys_paused": return wait(10);
@@ -82,7 +86,13 @@ function applyI18n() {
   document.title = "Gramdy";
   $("status-text").textContent = t(statusState.key, statusState.vars);
   document.querySelectorAll("#examples .chip").forEach((b, i) => { b.title = t("sample", { n: i + 1 }); });
-  if (settings) { renderHotkeyChips(); renderProfiles(); renderConn(); }
+  if (settings) { renderHotkeyChips(); renderProfiles(); renderConn(); fillEngines(); renderModels(); }
+}
+
+function fillEngines() {
+  const keep = settings && settings.engine === "http" ? "http" : "local";
+  $("engine").replaceChildren(new Option(t("eng_local"), "local"), new Option(t("eng_http"), "http"));
+  $("engine").value = keep;
 }
 
 function fillLanguages() {
@@ -133,6 +143,7 @@ function renderConn() {
 }
 
 async function checkConnection({ announce = false } = {}) {
+  if (localOn()) { renderModels(); return; }
   const btn = $("test");
   btn.disabled = true;
   if (announce) { connState = { kind: "checking" }; renderConn(); }
@@ -156,6 +167,114 @@ async function checkConnection({ announce = false } = {}) {
   }
 }
 
+/* ───────────────────────── built-in models ───────────────────────── */
+let mstatus = null;          // result of model_status
+const dl = {};               // model id -> last progress event
+
+function fmtSize(b) { return b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB"; }
+function fmtSpeed(b) { return b >= 1e6 ? (b / 1e6).toFixed(1) + " MB/s" : Math.round(b / 1e3) + " KB/s"; }
+const localOn = () => !settings || settings.engine !== "http";
+const currentModel = () => mstatus && (mstatus.models.find((m) => m.id === settings.model_id) || mstatus.models[0]);
+const needsModel = () => localOn() && mstatus && !currentModel().ready;
+
+async function refreshModels() {
+  try { mstatus = await invoke("model_status"); } catch { return; }
+  if (mstatus.downloading && !dl[mstatus.downloading]) dl[mstatus.downloading] = { state: "downloading", downloaded: 0, bytes_per_sec: 0 };
+  renderModels();
+}
+
+function progressText(p, m) {
+  if (p.state === "verifying") return t("verifying");
+  const pct = Math.floor((p.downloaded / m.size) * 100);
+  return `${pct}% · ${fmtSize(p.downloaded)} / ${fmtSize(m.size)}` + (p.bytes_per_sec ? " · " + fmtSpeed(p.bytes_per_sec) : "");
+}
+function setBar(bar, p, m) {
+  bar.classList.remove("hidden");
+  bar.classList.toggle("indet", p.state === "verifying");
+  bar.firstElementChild.style.width = p.state === "verifying" ? "" : Math.min(100, (p.downloaded / m.size) * 100) + "%";
+}
+
+function renderModels() {
+  if (!mstatus || !settings) return;
+  $("local-box").classList.toggle("hidden", !localOn());
+  $("http-box").classList.toggle("hidden", localOn());
+  $("engine").value = localOn() ? "local" : "http";
+  $("gpu").checked = settings.gpu;
+  $("gpu-desc").textContent = mstatus.gpu ? t("gpu_found", { gpu: mstatus.gpu }) : t("gpu_none");
+
+  const list = $("model-list");
+  list.replaceChildren();
+  for (const m of mstatus.models) {
+    const p = dl[m.id] && ["downloading", "verifying"].includes(dl[m.id].state) ? dl[m.id] : null;
+    const row = document.createElement("div");
+    row.className = "row";
+    const text = document.createElement("div");
+    text.className = "row-text";
+    text.innerHTML = `<div class="row-title"></div><div class="row-desc"></div>`;
+    text.firstChild.textContent = m.name;
+    text.lastChild.textContent = m.description + " " + t("model_size", { size: fmtSize(m.size), license: m.license });
+    const ctl = document.createElement("div");
+    ctl.className = "row-control";
+    if (p) {
+      const bar = Object.assign(document.createElement("div"), { className: "bar", innerHTML: "<i></i>" });
+      setBar(bar, p, m);
+      const sub = Object.assign(document.createElement("div"), { className: "row-desc", textContent: progressText(p, m) });
+      text.append(bar, sub);
+      if (p.state === "downloading") ctl.append(button(t("cancel"), "btn", () => invoke("cancel_download")));
+    } else if (m.ready) {
+      if (m.id === settings.model_id) ctl.append(Object.assign(document.createElement("span"), { className: "pill", textContent: t("in_use") }));
+      else ctl.append(button(t("use_model"), "btn", () => { settings.model_id = m.id; renderModels(); save(); }));
+      ctl.append(button(t("remove"), "link", async () => { await invoke("delete_model", { id: m.id }).catch((e) => toast(String(e), true)); refreshModels(); }));
+    } else {
+      ctl.append(button(t("download"), "btn", () => startDownload(m)));
+    }
+    row.append(text, ctl);
+    list.append(row);
+  }
+
+  // first-run card on the Try page
+  const cur = currentModel();
+  const need = needsModel();
+  $("setup").classList.toggle("hidden", !need);
+  if (need) {
+    const p = dl[cur.id] && ["downloading", "verifying"].includes(dl[cur.id].state) ? dl[cur.id] : null;
+    $("setup-desc").textContent = p ? progressText(p, cur) : t("setup_desc", { size: fmtSize(cur.size) });
+    if (p) setBar($("setup-bar"), p, cur); else $("setup-bar").classList.add("hidden");
+    const btn = $("setup-btn");
+    btn.dataset.i18n = p && p.state === "downloading" ? "cancel" : "download";
+    btn.textContent = t(btn.dataset.i18n);
+    btn.disabled = !!p && p.state === "verifying";
+    btn.onclick = () => (p ? invoke("cancel_download") : startDownload(cur));
+  }
+  if (!need && localOn() && cur) setStatus("ok", "st_ready", { model: cur.name });
+  else if (need) setStatus("warn", "st_missing");
+}
+
+function button(label, cls, onClick) {
+  return Object.assign(document.createElement("button"), { className: cls, textContent: label, onclick: onClick });
+}
+
+async function startDownload(m) {
+  settings.model_id = m.id;
+  dl[m.id] = { state: "downloading", downloaded: 0, bytes_per_sec: 0 };
+  try { await invoke("download_model", { id: m.id }); save(); }
+  catch (e) { delete dl[m.id]; toast(String(e), true); }
+  renderModels();
+}
+
+if (tauri && tauri.event) {
+  tauri.event.listen("model-progress", (e) => {
+    const p = e.payload;
+    dl[p.id] = p;
+    if (p.state === "error") toast(t("dl_err", { err: p.message || "" }), true);
+    else if (p.state === "cancelled") toast(t("dl_cancelled"));
+    if (["done", "error", "cancelled"].includes(p.state)) refreshModels(); else renderModels();
+  });
+}
+
+$("engine").addEventListener("change", () => { settings.engine = $("engine").value; renderModels(); save(); });
+$("gpu").addEventListener("change", () => { settings.gpu = $("gpu").checked; save(); });
+
 /* ───────────────────────── settings form ───────────────────────── */
 const FIELDS = ["base_url", "model", "api_key", "timeout_secs"];
 let DEFAULT_PROMPT = "";
@@ -167,6 +286,8 @@ function readForm() {
     api_key: $("api_key").value,
     timeout_secs: Math.min(300, Math.max(5, parseInt($("timeout_secs").value, 10) || 60)),
     enable_gector: $("enable_gector").checked,
+    engine: $("engine").value,
+    gpu: $("gpu").checked,
     // Stored empty while it equals the default, so future improvements to the default apply.
     system_prompt: $("system_prompt").value.trim() === DEFAULT_PROMPT.trim() ? "" : $("system_prompt").value,
   };
@@ -407,6 +528,7 @@ const REASONS = {
 async function fixIt() {
   const text = input.value;
   if (!text.trim()) { toast(t("t_type_first"), true); input.focus(); return; }
+  if (needsModel()) { toast(t("setup_desc", { size: fmtSize(currentModel().size) }), true); return; }
   const btn = $("fix"), label = btn.querySelector("[data-i18n]");
   btn.disabled = true;
   label.textContent = t("fixing_btn");
@@ -468,6 +590,7 @@ if (tauri) {
   fillLanguages();
   fillForm();
   applyI18n();
+  await refreshModels();
   if (firstRun) { settings.language = currentLang; invoke("save_settings", { updated: settings }).catch(() => {}); }
   updateCount();
   invoke("get_autostart").then((v) => { $("autostart").checked = v; }).catch(() => {});

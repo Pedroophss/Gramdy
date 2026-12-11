@@ -101,6 +101,24 @@ pub async fn fix(settings: &Settings, text: &str, extra: Option<Extra<'_>>) -> R
         "stream": false,
     });
 
+    if settings.engine != "http" {
+        let info = crate::models::find(&settings.model_id);
+        if !crate::models::is_ready(info) {
+            return Err(anyhow!("The {} model is not downloaded yet. Open Gramdy and download it first.", info.name));
+        }
+        let msgs: Vec<(String, String)> = messages
+            .iter()
+            .map(|m| (m["role"].as_str().unwrap_or("user").to_string(), m["content"].as_str().unwrap_or("").to_string()))
+            .collect();
+        let gpu = settings.gpu;
+        let max_new = max_tokens.max(text.chars().count() + 64);
+        return tauri::async_runtime::spawn_blocking(move || {
+            crate::local_engine::generate(&crate::models::path(info), info, gpu, &msgs, max_new)
+        })
+        .await
+        .map_err(|e| anyhow!("{e}"))?;
+    }
+
     let client = http_client(settings, settings.timeout_secs)?;
 
     let url = format!("{}/chat/completions", settings.base_url.trim_end_matches('/'));

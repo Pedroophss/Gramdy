@@ -28,6 +28,12 @@ pub struct Settings {
     pub system_prompt: String,
     /// Window language code ("en", "pt"...). Empty until the window picks the system language.
     pub language: String,
+    /// "local" runs the model inside Gramdy; "http" talks to an OpenAI-compatible server (Ollama...).
+    pub engine: String,
+    /// Which downloaded model the local engine uses (see models.rs).
+    pub model_id: String,
+    /// Use the graphics card for the local engine when there is one.
+    pub gpu: bool,
     /// Extra instructions for specific apps (matched by executable name).
     pub app_profiles: Vec<AppProfile>,
 }
@@ -69,6 +75,9 @@ impl Default for Settings {
             timeout_secs: 60,
             system_prompt: String::new(),
             language: String::new(),
+            engine: "local".into(),
+            model_id: crate::models::DEFAULT_ID.into(),
+            gpu: true,
             app_profiles: Vec::new(),
         }
     }

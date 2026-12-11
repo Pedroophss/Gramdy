@@ -94,7 +94,7 @@ pub async fn fix_text(state: State<'_, Mutex<Settings>>, text: String, profile: 
         Verdict::Unchanged => ("unchanged", text, None),
         Verdict::Reject(why) => ("kept", text, Some(why)),
     };
-    Ok(FixResult { status, text, reason, ms, model: settings.model })
+    Ok(FixResult { status, text, reason, ms, model: if settings.engine == "http" { settings.model } else { crate::models::find(&settings.model_id).name.to_string() } })
 }
 
 #[tauri::command]
@@ -150,4 +150,59 @@ pub async fn detect_app(seconds: u64) -> Result<String, String> {
 
 async fn tokio_sleep(secs: u64) {
     let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(std::time::Duration::from_secs(secs))).await;
+}
+
+#[derive(Serialize)]
+pub struct ModelRow {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub description: &'static str,
+    pub size: u64,
+    pub license: &'static str,
+    pub ready: bool,
+}
+
+#[derive(Serialize)]
+pub struct ModelStatus {
+    pub models: Vec<ModelRow>,
+    /// Id of the model being downloaded right now, if any.
+    pub downloading: Option<String>,
+    pub gpu: String,
+}
+
+#[tauri::command]
+pub fn model_status() -> ModelStatus {
+    let gpu = llama_cpp_2::list_llama_ggml_backend_devices()
+        .into_iter()
+        .filter(|d| matches!(d.device_type, llama_cpp_2::LlamaBackendDeviceType::Gpu))
+        .map(|d| d.description)
+        .next()
+        .unwrap_or_default();
+    ModelStatus {
+        models: crate::models::CATALOG
+            .iter()
+            .map(|m| ModelRow { id: m.id, name: m.name, description: m.description, size: m.size, license: m.license, ready: crate::models::is_ready(m) })
+            .collect(),
+        downloading: crate::model_dl::active_id(),
+        gpu,
+    }
+}
+
+#[tauri::command]
+pub fn download_model(app: tauri::AppHandle, id: String) -> Result<(), String> {
+    crate::model_dl::start(app, crate::models::find(&id)).map_err(|e| format!("{e:#}"))
+}
+
+#[tauri::command]
+pub fn cancel_download() {
+    crate::model_dl::cancel();
+}
+
+#[tauri::command]
+pub fn delete_model(id: String) -> Result<(), String> {
+    if crate::model_dl::active_id().is_some() {
+        return Err("A download is running".into());
+    }
+    crate::model_dl::delete(crate::models::find(&id));
+    Ok(())
 }

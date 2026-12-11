@@ -53,6 +53,15 @@
         <p data-i18n-html="try_sub"></p>
       </header>
 
+      <div class="card setup hidden" id="setup">
+        <div class="setup-text">
+          <div class="row-title" data-i18n="setup_title">One-time setup</div>
+          <div class="row-desc" id="setup-desc"></div>
+          <div class="bar hidden" id="setup-bar"><i></i></div>
+        </div>
+        <div class="setup-ctl"><button class="btn primary" id="setup-btn" data-i18n="download">Download</button></div>
+      </div>
+
       <div class="card editor">
         <textarea id="input" spellcheck="false" placeholder="Type or paste some text with mistakes…" data-i18n-ph="try_ph" aria-label="Text to fix"></textarea>
         <div class="editor-foot">
@@ -127,6 +136,24 @@
       <div class="card list">
         <div class="row">
           <div class="row-text">
+            <div class="row-title" data-i18n="eng_title">Engine</div>
+            <div class="row-desc" data-i18n="eng_desc">Run the model inside Gramdy, or use a server you already have.</div>
+          </div>
+          <div class="row-control"><select class="text select" id="engine" aria-label="Engine"></select></div>
+        </div>
+        <div id="local-box">
+          <div id="model-list"></div>
+          <div class="row">
+            <div class="row-text">
+              <div class="row-title" data-i18n="gpu_title">Use the graphics card</div>
+              <div class="row-desc" id="gpu-desc"></div>
+            </div>
+            <div class="row-control"><label class="switch"><input type="checkbox" id="gpu"><span></span></label></div>
+          </div>
+        </div>
+        <div id="http-box" class="hidden">
+        <div class="row">
+          <div class="row-text">
             <div class="row-title" data-i18n="server_url">Server URL</div>
             <div class="row-desc" data-i18n="server_desc">Any OpenAI-compatible server running on your computer, like Ollama or LM Studio.</div>
           </div>
@@ -163,6 +190,7 @@
             <div class="row-control"><input class="text narrow" id="timeout_secs" type="number" min="5" max="300"></div>
           </div>
         </details>
+      </div>
       </div>
 
       <h2 class="group-title" data-i18n="g_prompt">Prompt</h2>

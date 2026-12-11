@@ -237,3 +237,12 @@ details.more[open] summary { border-bottom: 2px dotted #b9c3d1; }
 .editor-foot .chips { flex-wrap: nowrap; }
 .editor-foot { padding-inline: 14px; gap: 6px; }
 .editor-foot .chip { min-width: 30px; padding: 2px 8px; text-align: center; }
+
+/* built-in model rows, download bar and the first-run card */
+.bar { height: 10px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; overflow: hidden; margin-top: 8px; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .25s; }
+.bar.indet > i { width: 40%; animation: slide 1s infinite alternate ease-in-out; }
+@keyframes slide { from { margin-inline-start: 0; } to { margin-inline-start: 60%; } }
+.card.setup { display: flex; align-items: center; gap: 16px; padding: 14px 20px; margin-bottom: 14px; }
+.card.setup .setup-text { flex: 1; min-width: 0; }
+.row-control .pill + .link { margin-inline-start: 4px; }

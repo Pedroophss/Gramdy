@@ -5,6 +5,9 @@ mod grammar;
 mod guard;
 mod input;
 mod llm;
+mod local_engine;
+mod model_dl;
+mod models;
 mod overlay;
 mod settings;
 mod spell;
@@ -102,6 +105,10 @@ pub fn run() {
             commands::open_config_folder,
             commands::default_prompt,
             commands::detect_app,
+            commands::model_status,
+            commands::download_model,
+            commands::cancel_download,
+            commands::delete_model,
         ])
         .on_window_event(|window, event| {
             // Closing the window keeps Gramdy running in the tray.
@@ -112,6 +119,7 @@ pub fn run() {
         })
         .setup(|app| {
             let handle = app.handle().clone();
+            models::init(&handle);
 
             app.manage(input::EnigoState::new()?);
             let settings = settings::load(&handle);

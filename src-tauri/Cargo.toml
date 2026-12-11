@@ -23,7 +23,12 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 anyhow = "1"
 log = "0.4"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+futures-util = "0.3"
+sha2 = "0.10"
+tokio = { version = "1", features = ["fs", "io-util", "time", "sync"] }
+# Runs the grammar model inside the app (llama.cpp via ggml). Vulkan = any GPU, CPU fallback.
+llama-cpp-2 = { version = "=0.1.161", default-features = false, features = ["vulkan"] }
 # Clipboard access (text, plus image so a screenshot on the clipboard survives a fix).
 arboard = "3"
 # Keyboard injection (Ctrl+C / Ctrl+V), same crate Handy uses.
